@@ -1,5 +1,5 @@
 // Re-download each configured kid's Sentral timetable .ics, and the school's
-// calendar (tools/sentral-calendar.ts), across the school day. Morning ticks (06:30/07:30/08:30) keep the print cache current before
+// calendar (tools/sentral-calendar.ts) and daily notices (tools/sentral-notices.ts), across the school day. Morning ticks (06:30/07:30/08:30) keep the print cache current before
 // the 06:45 morning print, and catch same-day school changes. An evening tick
 // at 17:30 picks up any school updates pushed during/after class so a kid (or
 // parent) viewing the dashboard after-school sees the latest, AND a "print
@@ -12,6 +12,7 @@
 import { defineJob } from '#lib/server/scheduler.ts';
 import { configuredSentralKids, refreshTimetable } from '#lib/server/tools/sentral.ts';
 import { refreshSentralCalendar } from '#lib/server/tools/sentral-calendar.ts';
+import { refreshSentralNotices } from '#lib/server/tools/sentral-notices.ts';
 import { errorMessage } from '#lib/server/log.ts';
 
 defineJob(
@@ -41,6 +42,12 @@ defineJob(
 			results.push(`calendar: ${await refreshSentralCalendar()} events`);
 		} catch (err) {
 			failed.push(`calendar: ${errorMessage(err)}`);
+		}
+		// And the daily notices, for the TV ticker.
+		try {
+			results.push(`notices: ${await refreshSentralNotices()}`);
+		} catch (err) {
+			failed.push(`notices: ${errorMessage(err)}`);
 		}
 		// Every kid is tried; any failure fails the run. Alerts on the second miss in
 		// a row — one flaky login is covered by the cached .ics.

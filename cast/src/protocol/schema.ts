@@ -123,7 +123,18 @@ export const TextBlock = z.object({
 	rows,
 	title: text(200).optional(),
 	/** Markdown-ish: "# heading", "- bullet", blank-line paragraphs, **bold**, *italic*, `code`. No HTML. */
-	text: text()
+	text: text(),
+	/**
+	 * A question with its answer later: the block becomes one line (title, `text`, "Answer at 7:45"), sized for a
+	 * short row across the screen, and at `at` the answer takes the question's place.
+	 */
+	reveal: z.object({ at: instant, text: text(1000) }).optional(),
+	/**
+	 * A one-line ticker that scrolls slowly and loops, for a short row across the screen: each item plain text (never
+	 * markdown), tagged with the people it's for in their colour, or "All" when `who` is left out. It stands still when
+	 * it fits. `text` is ignored; send "" so a receiver without tickers shows an empty cell.
+	 */
+	ticker: items(z.object({ text: text(300), who: z.array(text(60)).max(8).optional() })).optional()
 });
 
 export const ImageBlock = z.object({
@@ -151,7 +162,9 @@ export const WeatherBlock = z.object({
 		/** e.g. "High 24° · Low 15°" or "Rain from 3pm". */
 		note: text(200).optional(),
 		/** What to wear or take: "Umbrella and a jumper", "Sunscreen". */
-		wear: text(200).optional()
+		wear: text(200).optional(),
+		/** Today's rain in plain words, "Rain 2–4pm" (`wet`) or "No rain today", shown big under the temperature. */
+		rain: z.object({ text: text(80), wet: z.boolean() }).optional()
 	}),
 	/** Today's temperatures by hour, drawn as a faint bar trace under the big temperature. Past hours stay, dimmed. */
 	trace: z
@@ -245,7 +258,11 @@ export const LeaveBlock = z.object({
 	/** Under it: "501 at 8:04 · Town". */
 	note: text(200).optional(),
 	/** The bar starts filling here. Default 30 minutes before `at`. */
-	from: instant.optional()
+	from: instant.optional(),
+	/** Minutes the bus is running late, shown in amber beside the note. */
+	late: z.number().int().min(1).max(600).optional(),
+	/** The one after, for "Miss it: next M30 at 8:07". `note` names it ("M30"). */
+	next: z.object({ at: instant, note: text(100).optional() }).optional()
 });
 
 /** One person's day in a column: school or work hours, a nudge, dates coming up, today's events and chores. */
@@ -257,6 +274,16 @@ export const PersonBlock = z.object({
 	name: text(60),
 	/** School or work hours today; a bar shows how far through it is. */
 	hours: z.object({ start: instant, end: instant, label: text(100).optional() }).optional(),
+	/** When this person leaves: "Leave 7:46" in place of their hours until then, "Leave now" for 5 minutes after. */
+	leave: z
+		.object({
+			at: instant,
+			/** Minutes the bus is running late, in amber. */
+			late: z.number().int().min(1).max(600).optional()
+		})
+		.optional(),
+	/** A note for the day, across the column under the name, with a small heading: "COUSIN DAY". It takes the dates' place that day. */
+	note: z.object({ title: text(60).optional(), text: text(300) }).optional(),
 	/** One thing to remember today: "Sports uniform", "Library books". */
 	nudge: text(200).optional(),
 	/** Coming dates, shown "Wed 9 Dec · 3 days · Year 9 camp". Past ones are hidden. */

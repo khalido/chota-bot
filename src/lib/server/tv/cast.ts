@@ -18,6 +18,7 @@ import { getHome } from '#lib/server/home.ts';
 import {
 	brightnessAt,
 	buildScreens,
+	busBanner,
 	defaultScreen,
 	gatherTv,
 	peopleColours,
@@ -91,6 +92,14 @@ async function push(tv: string, screens: Screen[], d: TvData, show?: string): Pr
 	if (!Payloads.theme.safeParse(theme).success) throw new Error('the TV would refuse the theme');
 	for (const message of split('theme', theme, { revision }))
 		await c.client.send(tv, NAMESPACE, message);
+	// A cancelled or late school bus as a banner. Sent each minute while it lasts; it runs out by itself after.
+	const banner = busBanner(d, new Date(revision));
+	if (banner) {
+		if (!Payloads.banner.safeParse(banner).success)
+			throw new Error('the TV would refuse the bus banner');
+		for (const message of split('banner', banner, { revision }))
+			await c.client.send(tv, NAMESPACE, message);
+	}
 }
 
 export type LaunchResult =

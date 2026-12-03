@@ -1,22 +1,33 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Screen, type Block } from '../../../../cast/src/protocol/schema.ts';
+import type { Puzzle } from '#lib/server/puzzles.ts';
+import type { SentralNotice } from '#lib/server/tools/sentral-notices.ts';
 
 vi.mock('#lib/server/log.ts', () => import('#lib/server/log.mock.ts'));
 
-const { brightnessAt, buildScreens, dayEvents, defaultScreen, peopleColours } =
-	await import('./screens');
+const {
+	brightnessAt,
+	buildScreens,
+	busBanner,
+	dayEvents,
+	defaultScreen,
+	peopleColours,
+	revealAt,
+	tickerBlock,
+	PUZZLE_CHARS
+} = await import('./screens');
 const { chatScreen } = await import('#lib/server/agent/tools/tv.ts');
 
 // 07:30 on Tue 17 Nov 2026 in Sydney.
 const now = new Date('2026-11-16T20:30:00Z');
 const at = (iso: string) => new Date(iso);
-const dep = (route: string, iso: string, realtime = true, cancelled = false) => ({
+const dep = (route: string, iso: string, realtime = true, cancelled = false, lateMins = 0) => ({
 	route,
 	destination: 'City',
 	dueMins: 0,
 	realtime,
 	cancelled,
-	scheduledAt: at(iso),
+	scheduledAt: new Date(at(iso).getTime() - lateMins * 60_000),
 	estimatedAt: at(iso)
 });
 
@@ -62,6 +73,7 @@ const data = {
 	day: '2026-11-17',
 	headline: 'Mild, dry morning',
 	wear: 'Umbrella and a jumper',
+	rain: { text: 'Rain 2-4pm', wet: true },
 	// No kids here, so these tests see Today first; the morning tests add one.
 	kids: [] as string[],
 	events: [
@@ -120,7 +132,10 @@ const data = {
 	home: {
 		summary: 'The AC is off. Nothing playing.',
 		windows: { advice: 'open' as const, why: 'cooler outside', insideC: 23.46, outsideC: 18 }
-	}
+	},
+	notes: [] as { title: string; headline?: string; line: string }[],
+	puzzle: null as Puzzle | null,
+	schoolNotices: [] as { kid: string; notices: SentralNotice[] }[]
 };
 
 describe('buildScreens', () => {
@@ -324,7 +339,251 @@ describe('buildScreens', () => {
 				label: 'School bus',
 				note: '501 at 7:41am'
 			});
-			expect(morning.blocks![2]).toMatchObject({ now: { wear: 'Umbrella and a jumper' } });
+			expect(morning.blocks![2]).toMatchObject({
+				now: { wear: 'Umbrella and a jumper', rain: { text: 'Rain 2-4pm', wet: true } }
+			});
+		});
+
+		it('adds no late note or next bus when the bus is on time and the one after is cancelled', () => {
+			const leave = morning.blocks![1];
+			expect(leave).toMatchObject({ from: '2026-11-16T20:11:00.000Z' });
+			expect(leave).not.toHaveProperty('late');
+			expect(leave).not.toHaveProperty('next');
+		});
+
+		describe('leave, not bus', () => {
+			const trip = (walkMins?: number) => ({
+				kids: ['Kid1'],
+				trip: { label: 'school', stop: '1', routes: ['M30'], walkMins },
+				departures: [
+					dep('M30', '2026-11-16T20:52:00Z', true, false, 3),
+					dep('M30', '2026-11-16T21:07:00Z')
+				]
+			});
+			const leaveOf = (trips: (typeof data)['trips']) =>
+				buildScreens({ ...kid, trips }, now)[0].blocks![1];
+
+			it('counts to when to walk out, says the bus is late, and names the next one', () => {
+				expect(leaveOf([trip(6)])).toEqual({
+					type: 'leave',
+					at: '2026-11-16T20:46:00.000Z',
+					label: 'School bus',
+					note: 'M30 at 7:52am · 6 min walk',
+					from: '2026-11-16T20:16:00.000Z',
+					late: 3,
+					next: { at: '2026-11-16T21:07:00.000Z', note: 'M30' }
+				});
+			});
+
+			it('counts to the bus itself when no walk is set', () => {
+				expect(leaveOf([trip()])).toMatchObject({
+					at: '2026-11-16T20:52:00.000Z',
+					note: 'M30 at 7:52am'
+				});
+			});
+
+			it('keeps a passed leave time 5 minutes for "Leave now", then moves to the next bus', () => {
+				// The 7:52 needs leaving at 7:46.
+				const at747 = buildScreens({ ...kid, trips: [trip(6)] }, at('2026-11-16T20:47:00Z'))[0];
+				expect(at747.blocks![1]).toMatchObject({ at: '2026-11-16T20:46:00.000Z' });
+				const at752 = buildScreens({ ...kid, trips: [trip(6)] }, at('2026-11-16T20:52:00Z'))[0];
+				expect(at752.blocks![1]).toMatchObject({ at: '2026-11-16T21:01:00.000Z' });
+			});
+
+			const allAtSchool = ['Kid1', 'Kid2', 'Kid3'].map((k) => ({
+				kid: k,
+				periods: data.school[0].periods
+			}));
+			const kidLeaves = (trips: (typeof data)['trips'], at = now) =>
+				buildScreens({ ...data, kids: ['Kid1', 'Kid2', 'Kid3'], school: allAtSchool, trips }, at)[0]
+					.blocks!.filter((b) => b.type === 'person')
+					.map((p) => p.leave);
+
+			it('leaves the header to school hours when the trip has no walk set', () => {
+				expect(kidLeaves([trip()])).toEqual([undefined, undefined, undefined]);
+			});
+
+			it('gives no leave time once school has started (8:50)', () => {
+				const late = {
+					...trip(6),
+					departures: [dep('M30', '2026-11-16T22:00:00Z')] // 9:00
+				};
+				expect(kidLeaves([late])).toEqual([undefined, undefined, undefined]);
+			});
+
+			it("gives each kid their own bus's leave time, and none to a kid without one", () => {
+				const three = buildScreens(
+					{
+						...data,
+						kids: ['Kid1', 'Kid2', 'Kid3'],
+						school: allAtSchool,
+						trips: [
+							trip(6),
+							{
+								kids: ['Kid2'],
+								trip: { label: 'school', stop: '2', routes: ['501'], walkMins: 6 },
+								departures: [dep('501', '2026-11-16T21:10:00Z')]
+							}
+						]
+					},
+					now
+				)[0];
+				const people = three.blocks!.filter((b) => b.type === 'person');
+				expect(people.map((p) => p.leave)).toEqual([
+					{ at: '2026-11-16T20:46:00.000Z', late: 3 },
+					{ at: '2026-11-16T21:04:00.000Z' },
+					undefined
+				]);
+				expect(Screen.safeParse(three).error).toBeUndefined();
+			});
+		});
+
+		it("puts the day's note above each kid's nudge, keeping the nudge", () => {
+			const notes = [{ title: 'COUSIN DAY', headline: 'Did you call Cousin1?!', line: 'Go on.' }];
+			const [m] = buildScreens({ ...kid, notes }, now);
+			const people = m.blocks!.filter((b) => b.type === 'person');
+			expect(people.map((p) => p.note)).toEqual([
+				{ title: 'COUSIN DAY', text: 'Did you call Cousin1?! Go on.' },
+				{ title: 'COUSIN DAY', text: 'Did you call Cousin1?! Go on.' }
+			]);
+			expect(people[0].nudge).toBe('Take sports stuff!');
+		});
+
+		describe('puzzle', () => {
+			const puzzle: Puzzle = {
+				question: 'What has keys but opens no locks?',
+				answer: 'A piano. Its keys play notes, they unlock nothing.',
+				category: 'riddle',
+				rating: 'kids',
+				source: 'test'
+			};
+			const withTarget = [
+				{
+					...data.trips[0],
+					trip: { ...data.trips[0].trip, targetTime: '07:52', walkMins: 6 }
+				}
+			];
+
+			it('runs along the bottom, its first sentence shown a minute before the first planned leave', () => {
+				const [m] = buildScreens({ ...kid, trips: withTarget, puzzle }, now);
+				expect(m.rows).toEqual([5, 8, 1.8]);
+				expect(m.blocks!.at(-1)).toEqual({
+					type: 'text',
+					span: 4,
+					title: 'Puzzle',
+					text: 'What has keys but opens no locks?',
+					reveal: { at: '2026-11-16T20:45:00.000Z', text: 'A piano.' }
+				});
+				expect(Screen.safeParse(m).error).toBeUndefined();
+			});
+
+			it('shows the answer at 7:59 when no trip has a target time', () => {
+				expect(revealAt([], '2026-11-17').toISOString()).toBe('2026-11-16T20:59:00.000Z');
+			});
+
+			it("leaves the row off when the question won't fit, or there is none", () => {
+				const long = { ...puzzle, question: 'x'.repeat(PUZZLE_CHARS + 1) };
+				expect(buildScreens({ ...kid, puzzle: long }, now)[0].rows).toEqual([5, 8]);
+				expect(morning.rows).toEqual([5, 8]);
+			});
+		});
+
+		describe('notices ticker', () => {
+			const notice = (id: number, title: string, years: number[] = []): SentralNotice => ({
+				id,
+				title,
+				days: ['2026-11-17'],
+				years
+			});
+			const art = notice(5, 'Art Club - back next week');
+			const camp = notice(9, 'Year 9 camp forms due', [9]);
+			const choir = notice(7, 'Choir in the hall', [7]);
+			const schoolNotices = [
+				{ kid: 'Kid1', notices: [camp, art] },
+				{ kid: 'Kid2', notices: [choir, art] }
+			];
+
+			it('merges the kids’ notices newest first, once each, tagging who they’re for or All', () => {
+				expect(tickerBlock({ schoolNotices, kids: ['Kid1', 'Kid2'] }, 4)).toEqual({
+					type: 'text',
+					span: 4,
+					title: 'Notices',
+					text: '',
+					ticker: [
+						{ text: 'Year 9 camp forms due', who: ['Kid1'] },
+						{ text: 'Choir in the hall', who: ['Kid2'] },
+						{ text: 'Art Club - back next week' }
+					]
+				});
+			});
+
+			it('tags a notice for only some of the kids with each of them, not All', () => {
+				const three = tickerBlock({ schoolNotices, kids: ['Kid1', 'Kid2', 'Kid3'] }, 3);
+				expect(three?.type === 'text' && three.ticker?.at(-1)).toEqual({
+					text: 'Art Club - back next week',
+					who: ['Kid1', 'Kid2']
+				});
+			});
+
+			it('runs along the bottom under the puzzle, and is left off with no notices', () => {
+				const puzzle = {
+					question: 'Q?',
+					answer: 'A.',
+					category: 'x',
+					rating: 'kids',
+					source: 'x'
+				} as const;
+				const [m] = buildScreens({ ...kid, schoolNotices, puzzle }, now);
+				expect(m.rows).toEqual([5, 8, 1.8, 1.4]);
+				expect(m.blocks!.at(-1)).toMatchObject({ title: 'Notices', span: 4 });
+				expect(Screen.safeParse(m).error).toBeUndefined();
+				expect(buildScreens({ ...kid, schoolNotices }, now)[0].rows).toEqual([5, 8, 1.4]);
+				expect(
+					tickerBlock({ schoolNotices: [{ kid: 'Kid1', notices: [] }], kids: ['Kid1'] }, 4)
+				).toBeNull();
+			});
+		});
+
+		describe('bus banner', () => {
+			// School starts 9:00 Sydney.
+			const school = [
+				{
+					kid: 'Kid1',
+					periods: [{ start: at('2026-11-16T22:00:00Z'), end: at('2026-11-17T04:00:00Z') }]
+				}
+			] as Parameters<typeof busBanner>[0]['school'];
+			const tripWith = (...departures: ReturnType<typeof dep>[]) => [
+				{ kids: ['Kid1'], trip: { label: 'school', stop: '1', routes: ['M30'] }, departures }
+			];
+
+			it('says when the next bus is cancelled, and which one to take instead', () => {
+				const trips = tripWith(
+					dep('M30', '2026-11-16T20:40:00Z', true, true),
+					dep('M30', '2026-11-16T20:55:00Z')
+				);
+				expect(busBanner({ trips, evening: false, school }, now)).toEqual({
+					text: 'School bus: the M30 at 7:40am is cancelled. Next: M30 at 7:55am.',
+					tone: 'bad',
+					seconds: 90
+				});
+			});
+
+			it('says when it is 5 or more minutes late, and stays quiet under that', () => {
+				const late = tripWith(dep('M30', '2026-11-16T20:46:00Z', true, false, 6));
+				expect(busBanner({ trips: late, evening: false, school }, now)).toMatchObject({
+					text: 'School bus: the M30 at 7:40am is 6 min late.',
+					tone: 'warn'
+				});
+				const bit = tripWith(dep('M30', '2026-11-16T20:46:00Z', true, false, 3));
+				expect(busBanner({ trips: bit, evening: false, school }, now)).toBeNull();
+			});
+
+			it('stays quiet in the evening, once school starts, and on a day without school', () => {
+				const trips = tripWith(dep('M30', '2026-11-16T23:40:00Z', true, true));
+				expect(busBanner({ trips, evening: true, school }, now)).toBeNull();
+				expect(busBanner({ trips, evening: false, school }, at('2026-11-16T22:00:00Z'))).toBeNull(); // 9:00, school's in
+				expect(busBanner({ trips, evening: false, school: [] }, now)).toBeNull(); // no school today
+			});
 		});
 
 		it('fits three kids in three columns, dropping the quote from the strip', () => {

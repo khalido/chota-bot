@@ -6,6 +6,21 @@
 
 A `feeds` list in `chota.config.ts`, each `{ url, scope: 'family' | 'ko' }`. The kids' feeds go in the example config with placeholder URLs. Each run copies the list into the `feed` table, so changing a feed is an edit and a deploy. An agent tool ("add this feed") waits until the list changes often.
 
+Kid feeds, checked 17 Nov:
+
+| Feed                           | URL                                                                      | What it carries                                           |
+| ------------------------------ | ------------------------------------------------------------------------ | --------------------------------------------------------- |
+| Science News Explores          | `https://www.snexplores.org/feed`                                        | Full text and a `media:thumbnail`, about daily            |
+| DOGOnews science               | `https://www.dogonews.com/category/science.rss`                          | Summary and an enclosure image only: needs the page fetch |
+| The Conversation, Curious Kids | `https://theconversation.com/au/topics/curious-kids-36782/articles.atom` | CC BY-ND: link to it or show it unchanged, never rewrite  |
+| NASA                           | `https://www.nasa.gov/feed/`                                             | Full content, messy HTML                                  |
+
+Frontiers for Young Minds (CC BY 4.0) has no feed; it would need its own scraper, later.
+
+## From jaldi
+
+jaldi (KO's Mac reader) pulls feeds already; chota pulls its own because the Pi is always on and the Mac sleeps. Copy the approach, don't share a package. Its code: `~/code/jaldi/jaldi-agent/src/feeds/feeds.ts`, `sync-job.ts`, `river.ts`, schema in `jaldi-agent/src/db/feeds-schema.ts`. guid falls back to id, then link. jaldi stores no images, so image handling is chota's own.
+
 ## Tables
 
 `src/lib/server/db/feed.schema.ts`, added to `schema.ts`. `deploy.sh` runs `drizzle-kit push`, so there is no migration file.

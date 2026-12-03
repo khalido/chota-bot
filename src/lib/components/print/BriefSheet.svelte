@@ -69,7 +69,7 @@
 			{title}
 		</h2>
 		<div class="h-0 flex-1 border-b-2 border-dashed border-black"></div>
-		<span class="text-sm tabular-nums" style:color={FOOTNOTE}>{pad2(n)}</span>
+		{#if n}<span class="text-sm tabular-nums" style:color={FOOTNOTE}>{pad2(n)}</span>{/if}
 	</div>
 {/snippet}
 
@@ -96,7 +96,7 @@
 >
 	<BriefHeader {who} {date} />
 
-	{#each sections as s (s.n)}
+	{#each sections as s (`${s.n}-${s.title}`)}
 		<section class="mt-5">
 			{@render sectionHeader(s.n, s.title, s.subhead)}
 			<div class="mt-2">
@@ -123,9 +123,18 @@
 						<Icon size={72} strokeWidth={2} class="shrink-0" aria-hidden="true" />
 					</div>
 				{:else if s.kind === 'lines'}
-					{#each s.lines as line (line)}
+					{#each s.lines as line, i (i)}
 						<p class="whitespace-pre-wrap">{line}</p>
 					{/each}
+				{:else if s.kind === 'note'}
+					{#if s.headline}
+						<div class="flex items-center justify-between gap-4">
+							<p class="text-2xl font-bold">{s.headline}</p>
+							<!-- A box to tick with a pen. -->
+							<div class="size-8 shrink-0 border-[3px] border-black"></div>
+						</div>
+					{/if}
+					<p class="mt-1 whitespace-pre-wrap">{s.line}</p>
 				{:else if s.kind === 'events'}
 					<ul class="space-y-1.5">
 						{#each s.events as e, i (i)}

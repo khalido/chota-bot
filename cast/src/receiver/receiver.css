@@ -2,7 +2,7 @@
 /* Self-hosted: the CSP lets fonts load only from this site. Only the subsets on screen are fetched. */
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/fraunces';
-@import '@fontsource/barlow-condensed/300.css';
+@import '@fontsource/barlow-condensed/500.css';
 @import '@fontsource/barlow-condensed/400.css';
 
 /* Everything is sized in rem, and a rem is a fraction of the screen's height: 20 px at 1080p comfortable, about

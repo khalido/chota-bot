@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Morning board ideas: mock</title>
+		<!-- Throwaway mock for morning-ideas.md: the morning board at 1920×1080 for three kids, as it is and with the
+     ideas KO can pick from, in the receiver's OLED style. Not the receiver: no data, made-up times, placeholder names.
+     ?f=now|leave|go|puzzle|answer shows one frame (for screenshots); no ?f shows them all, stacked. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400&family=Fraunces:ital,opsz,wght@1,9..144,300;1,9..144,400&family=Inter:wght@300..600&display=swap"
+			rel="stylesheet"
+		/>
+		<style>
+			:root {
+				/* receiver.css, "bright" (06:00–10:00) */
+				--n100: #fffdf8;
+				--n200: #f8f5ee;
+				--n300: #ebe6dc;
+				--n400: #d9d3c7;
+				--n500: #bdb6a9;
+				--n600: #948d81;
+				--n700: #6f695f;
+				--n800: #23211d;
+				--n900: #141310;
+				--accent: #d9a55b;
+				--k1: #7fa7c9;
+				--k2: #c99ab8;
+				--k3: #9cc79a;
+				--sans: 'Inter', Roboto, system-ui, sans-serif;
+				--display: 'Fraunces', Georgia, serif;
+				--num: 'Barlow Condensed', 'Roboto Condensed', sans-serif;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				background: #111;
+				font-family: var(--sans);
+				color: var(--n200);
+				-webkit-font-smoothing: antialiased;
+			}
+			body.one {
+				background: #000;
+			}
+			.caption {
+				max-width: 1920px;
+				margin: 48px auto 12px;
+				color: #aaa;
+				font-size: 22px;
+			}
+			.caption b {
+				color: #eee;
+			}
+			body.one .caption {
+				display: none;
+			}
+			.stage {
+				position: relative;
+				width: 1920px;
+				height: 1080px;
+				margin: 0 auto;
+				background:
+					radial-gradient(ellipse at 20% -10%, rgb(217 165 91 / 0.07), transparent 55%), #000;
+				padding: 54px 96px;
+				display: flex;
+				flex-direction: column;
+				overflow: hidden;
+			}
+			.tabs {
+				display: flex;
+				gap: 50px;
+				font-size: 32px;
+				color: var(--n600);
+				height: 60px;
+			}
+			.tabs .on {
+				color: var(--accent);
+			}
+			.grid {
+				flex: 1;
+				display: grid;
+				grid-template-columns: repeat(3, 1fr);
+				grid-template-rows: 5fr 8fr;
+				gap: 36px;
+				margin-top: 28px;
+				min-height: 0;
+			}
+			.grid.puzzle {
+				grid-template-rows: 5.6fr 7fr 1.7fr;
+			}
+			.cell {
+				border: 1px solid rgb(255 255 255 / 0.07);
+				border-radius: 28px;
+				padding: 30px 32px;
+				min-height: 0;
+				overflow: hidden;
+				position: relative;
+			}
+			.label {
+				font-size: 15px;
+				letter-spacing: 0.22em;
+				text-transform: uppercase;
+				color: var(--n500);
+				font-weight: 500;
+			}
+			.dim {
+				opacity: 0.35;
+			}
+			/* clock */
+			.greet {
+				font-family: var(--display);
+				font-style: italic;
+				font-weight: 300;
+				font-size: 34px;
+				color: var(--n400);
+			}
+			.time {
+				font-family: var(--num);
+				font-weight: 300;
+				font-size: 150px;
+				line-height: 1;
+				color: var(--n100);
+				margin: 10px 0 6px;
+			}
+			.date {
+				font-size: 28px;
+				color: var(--n300);
+			}
+			.chips {
+				display: flex;
+				gap: 12px;
+				margin-top: 18px;
+				flex-wrap: wrap;
+			}
+			.chip {
+				font-size: 20px;
+				color: var(--n400);
+				border: 1px solid rgb(255 255 255 / 0.1);
+				border-radius: 999px;
+				padding: 6px 16px;
+			}
+			.chip b {
+				font-family: var(--num);
+				font-weight: 400;
+				font-size: 26px;
+				color: var(--accent);
+				margin-right: 4px;
+			}
+			/* leave */
+			.big {
+				display: flex;
+				align-items: baseline;
+				gap: 14px;
+				margin-top: 14px;
+				font-size: 32px;
+				color: var(--n400);
+			}
+			.big .n {
+				font-family: var(--num);
+				font-weight: 300;
+				font-size: 150px;
+				line-height: 0.9;
+				color: var(--n100);
+			}
+			.bar {
+				height: 8px;
+				border-radius: 4px;
+				background: var(--n800);
+				margin: 22px 0 16px;
+				overflow: hidden;
+			}
+			.bar i {
+				display: block;
+				height: 100%;
+				background: var(--accent);
+				border-radius: 4px;
+			}
+			.note {
+				font-size: 22px;
+				color: var(--n400);
+				line-height: 1.5;
+			}
+			.late {
+				color: var(--accent);
+			}
+			.then {
+				font-size: 20px;
+				color: var(--n600);
+				margin-top: 6px;
+			}
+			/* weather */
+			.wx {
+				display: flex;
+				align-items: baseline;
+				gap: 22px;
+				margin-top: 10px;
+			}
+			.wx .t {
+				font-family: var(--num);
+				font-weight: 300;
+				font-size: 120px;
+				line-height: 1;
+				color: var(--n100);
+			}
+			.wx .c {
+				font-size: 32px;
+				color: #e8c27a;
+			}
+			.trace {
+				display: flex;
+				align-items: flex-end;
+				gap: 5px;
+				height: 46px;
+				margin: 10px 0 14px;
+			}
+			.trace i {
+				flex: 1;
+				background: var(--n800);
+				border-radius: 2px 2px 0 0;
+			}
+			.trace i.past {
+				opacity: 0.5;
+			}
+			.trace i.now {
+				background: var(--accent);
+			}
+			.wear {
+				font-size: 24px;
+				color: var(--n200);
+				margin-top: 8px;
+			}
+			/* person */
+			.person {
+				border-left: 4px solid var(--c);
+				display: flex;
+				flex-direction: column;
+			}
+			.ph {
+				display: flex;
+				justify-content: space-between;
+				align-items: baseline;
+			}
+			.name {
+				font-size: 50px;
+				font-weight: 500;
+				color: var(--c);
+			}
+			.hours {
+				font-family: var(--num);
+				font-size: 34px;
+				color: var(--n300);
+			}
+			.hbar {
+				height: 6px;
+				border-radius: 3px;
+				background: var(--n800);
+				margin: 14px 0 20px;
+			}
+			.mybus {
+				display: flex;
+				align-items: baseline;
+				gap: 12px;
+				font-size: 22px;
+				color: var(--n400);
+				margin: -6px 0 18px;
+			}
+			.mybus .n {
+				font-family: var(--num);
+				font-size: 40px;
+				color: var(--n100);
+			}
+			.nudge {
+				border-left: 4px solid var(--c);
+				background: rgb(255 255 255 / 0.03);
+				border-radius: 6px 12px 12px 6px;
+				padding: 12px 18px;
+				font-size: 28px;
+				color: var(--n100);
+				margin-bottom: 18px;
+			}
+			.nudge.week small {
+				display: block;
+				font-size: 14px;
+				letter-spacing: 0.22em;
+				color: var(--c);
+				margin-bottom: 4px;
+			}
+			.ev {
+				display: flex;
+				gap: 22px;
+				align-items: baseline;
+				font-size: 28px;
+				margin-bottom: 14px;
+			}
+			.ev .at {
+				font-family: var(--num);
+				font-size: 34px;
+				color: var(--n300);
+				min-width: 74px;
+			}
+			.dt {
+				font-size: 20px;
+				color: var(--n500);
+			}
+			.dt em {
+				font-style: normal;
+				color: var(--c);
+			}
+			.dtt {
+				font-size: 27px;
+				color: var(--n200);
+				margin-bottom: 14px;
+			}
+			.chores {
+				margin-top: auto;
+				font-size: 26px;
+				display: flex;
+				flex-wrap: wrap;
+				gap: 8px 28px;
+			}
+			.chores span::before {
+				content: '';
+				display: inline-block;
+				width: 16px;
+				height: 16px;
+				border: 2px solid var(--c);
+				border-radius: 50%;
+				margin-right: 12px;
+				vertical-align: 1px;
+			}
+			.chores span.done {
+				text-decoration: line-through;
+				color: var(--n600);
+			}
+			.chores span.done::before {
+				background: var(--c);
+			}
+			/* go time */
+			.take {
+				font-size: 15px;
+				letter-spacing: 0.22em;
+				color: var(--n500);
+				margin-bottom: 14px;
+			}
+			.tk {
+				font-size: 38px;
+				color: var(--n100);
+				margin-bottom: 18px;
+				display: flex;
+				gap: 18px;
+				align-items: center;
+			}
+			.tk::before {
+				content: '';
+				width: 22px;
+				height: 22px;
+				border: 2px solid var(--c);
+				border-radius: 50%;
+				flex: none;
+			}
+			.tk small {
+				font-size: 20px;
+				color: var(--n500);
+			}
+			.gocell {
+				grid-column: span 2;
+				animation: breathe 6s ease-in-out infinite;
+			}
+			.gocell .big .n {
+				font-size: 180px;
+				color: var(--accent);
+			}
+			@keyframes breathe {
+				0%,
+				80%,
+				100% {
+					border-color: rgb(255 255 255 / 0.07);
+				}
+				88% {
+					border-color: rgb(217 165 91 / 0.55);
+				}
+			}
+			.puzzle .time {
+				font-size: 96px;
+				margin: 4px 0;
+			}
+			.puzzle .big .n {
+				font-size: 110px;
+			}
+			.puzzle .wx .t {
+				font-size: 90px;
+			}
+			.puzzle .trace {
+				height: 30px;
+				margin: 4px 0 8px;
+			}
+			.puzzle .bar {
+				margin: 14px 0 10px;
+			}
+			.puzzle .wear {
+				margin-top: 2px;
+			}
+			.puzzle .nudge {
+				font-size: 24px;
+				padding: 8px 16px;
+				margin-bottom: 12px;
+			}
+			.puzzle .ev,
+			.puzzle .dtt {
+				margin-bottom: 8px;
+			}
+			.mini .time {
+				font-size: 110px;
+			}
+			/* puzzle */
+			.pz {
+				grid-column: span 3;
+				display: flex;
+				align-items: center;
+				gap: 36px;
+				padding: 20px 32px;
+			}
+			.pz .q {
+				flex: 1;
+				font-size: 28px;
+				color: var(--n200);
+				line-height: 1.35;
+			}
+			.pz .a {
+				font-size: 24px;
+				color: var(--n500);
+				white-space: nowrap;
+			}
+			.pz .a.shown {
+				white-space: normal;
+				flex: 1;
+				color: var(--accent);
+				animation: fadein 2.4s ease-out;
+			}
+			@keyframes fadein {
+				from {
+					opacity: 0;
+					filter: blur(6px);
+				}
+			}
+			.foot {
+				position: absolute;
+				right: 46px;
+				bottom: 26px;
+				font-size: 15px;
+				color: var(--n700);
+			}
+		</style>
+	</head>
+	<body>
+		<div id="root"></div>
+		<script>
+			const KIDS = [
+				{
+					name: 'Kid1',
+					c: 'var(--k1)',
+					hours: '8:50–3:10',
+					bus: { route: 'M30', at: '7:52', leave: 6, leaveAt: '7:46' },
+					nudge: 'Sports uniform: PE today',
+					take: [['Sports uniform', 'PE'], ['Hat', 'UV high'], ['Water bottle']],
+					dates: [['Mon 7 Dec', '4 days', 'Year 9 camp']],
+					events: [['4:30', 'Volleyball training', 'Gym']],
+					chores: [['Feed the cat'], ['Bins out', true]]
+				},
+				{
+					name: 'Kid2',
+					c: 'var(--k2)',
+					hours: '8:50–3:10',
+					bus: { route: 'M30', at: '7:52', leave: 6, leaveAt: '7:46' },
+					nudge: 'Library books back',
+					week: {
+						title: 'COUSIN DAY',
+						line: 'Did you call Cousin1? Even a snail would have by now.'
+					},
+					take: [['Library books'], ['Hat', 'UV high']],
+					dates: [['Wed 9 Dec', '6 days', 'Excursion: museum']],
+					events: [['5:00', 'Piano', '']],
+					chores: [['Empty the dishwasher']]
+				},
+				{
+					name: 'Kid3',
+					c: 'var(--k3)',
+					hours: '8:50–3:00',
+					bus: { route: '501', at: '8:10', leave: 24, leaveAt: '8:04' },
+					nudge: null,
+					take: [
+						['Recorder', 'Music, period 2'],
+						['Hat', 'UV high']
+					],
+					dates: [['Fri 18 Dec', '15 days', 'Last day of term']],
+					events: [],
+					chores: [['Tidy room']]
+				}
+			];
+			const TRACE = [18, 18, 19, 20, 22, 23, 25, 26, 27, 28, 28, 27, 26, 24, 22, 21];
+			const NOW_I = 2;
+
+			const clock = (o = {}) => `<div class="cell ${o.mini ? 'mini' : ''}">
+				<div class="greet">Good morning</div>
+				<div class="time">${o.time || '7:40'}</div>
+				<div class="date">Thursday 3 December</div>
+				${
+					o.chips
+						? `<div class="chips"><span class="chip"><b>11</b> sleeps to holidays</span><span class="chip"><b>4</b> to Kid2's birthday</span></div>`
+						: ''
+				}</div>`;
+
+			const leaveNow = `<div class="cell">
+				<div class="label">School bus</div>
+				<div class="big">in <span class="n">12</span> min</div>
+				<div class="bar"><i style="width:60%"></i></div>
+				<div class="note">M30 at 7:52</div></div>`;
+
+			const leaveSmart = `<div class="cell">
+				<div class="label">Leave for the M30</div>
+				<div class="big">in <span class="n">6</span> min</div>
+				<div class="bar"><i style="width:80%"></i></div>
+				<div class="note">Bus at 7:52 · <span class="late">3 min late</span> · 6 min walk</div>
+				<div class="then">Miss it: next M30 at 8:07</div></div>`;
+
+			const weather = `<div class="cell">
+				<div class="label">Weather</div>
+				<div class="wx"><span class="t">22°</span><span class="c">Sunny</span></div>
+				<div class="trace">${TRACE.map(
+					(t, i) =>
+						`<i class="${i < NOW_I ? 'past' : i === NOW_I ? 'now' : ''}" style="height:${(t - 15) * 3.4}px"></i>`
+				).join('')}</div>
+				<div class="note">High 28° · UV high from 10</div>
+				<div class="wear">Hat and sunscreen</div></div>`;
+
+			function person(k, o = {}) {
+				const mybus = o.mybus
+					? `<div class="mybus"><span>Leave</span><span class="n">${k.bus.leaveAt}</span><span>· ${k.bus.route} at ${k.bus.at}${k.bus.leave > 10 ? '' : ' · <span class="late">3 min late</span>'}</span></div>`
+					: '';
+				if (o.go) {
+					const soon = k.bus.leave <= 10;
+					return `<div class="cell person ${soon ? '' : 'dim'}" style="--c:${k.c}">
+						<div class="ph"><span class="name">${k.name}</span><span class="hours">${soon ? 'Out the door' : 'Leave ' + k.bus.leaveAt}</span></div>
+						<div class="hbar"></div>
+						<div class="take">TAKE</div>
+						${k.take.map(([t, why]) => `<div class="tk">${t}${why ? ` <small>${why}</small>` : ''}</div>`).join('')}
+					</div>`;
+				}
+				const nudge =
+					o.week && k.week
+						? `<div class="nudge week"><small>${k.week.title}</small>${k.week.line}</div>`
+						: k.nudge
+							? `<div class="nudge">${k.nudge}</div>`
+							: '';
+				return `<div class="cell person" style="--c:${k.c}">
+					<div class="ph"><span class="name">${k.name}</span><span class="hours">School ${k.hours}</span></div>
+					<div class="hbar"></div>
+					${mybus}
+					${nudge}
+					${k.dates.map(([d, n, t]) => `<div class="dt">${d} · <em>${n}</em></div><div class="dtt">${t}</div>`).join('')}
+					${k.events.map(([at, t, w]) => `<div class="ev"><span class="at">${at}</span><span>${t}${w ? ` <span class="dt">${w}</span>` : ''}</span></div>`).join('')}
+					<div class="chores">${k.chores.map(([t, d]) => `<span class="${d ? 'done' : ''}">${t}</span>`).join('')}</div>
+				</div>`;
+			}
+
+			const tabs = `<div class="tabs"><span class="on">Morning</span><span>Today</span><span>Week</span><span>Home</span></div>`;
+			const puzzle = (shown) => `<div class="cell pz">
+				<div class="label">Puzzle</div>
+				${
+					shown
+						? `<div class="a shown">He's playing Monopoly: his car token landed on a hotel he can't pay for.</div>`
+						: `<div class="q">A man pushes his car up to a hotel and at once knows he's bankrupt. Why?</div><div class="a">Answer at 7:45</div>`
+				}</div>`;
+
+			const FRAMES = {
+				now: {
+					title:
+						'<b>Now.</b> The morning board as it runs today, three kids, 7:40. The quote cell is dropped: three columns leave no room.',
+					grid: () => [clock(), leaveNow, weather, ...KIDS.map((k) => person(k))]
+				},
+				leave: {
+					title:
+						'<b>1 · Leave, not bus.</b> Counts to when to walk out (bus less the walk), says if the bus is late, and what the next one is. Each kid gets their own leave time.',
+					grid: () => [clock(), leaveSmart, weather, ...KIDS.map((k) => person(k, { mybus: true }))]
+				},
+				go: {
+					title:
+						'<b>2 · Go time.</b> In the last 3 minutes the board turns into the door check: a big countdown and what each kid takes. Kids not leaving yet stay dim.',
+					grid: () => [
+						clock({ mini: true, time: '7:44' }),
+						`<div class="cell gocell"><div class="label">Shoes on</div><div class="big">leave in <span class="n">2</span> min</div><div class="bar"><i style="width:94%"></i></div><div class="note">M30 at 7:52 · <span class="late">3 min late</span> · next at 8:07</div></div>`,
+						...KIDS.map((k) => person(k, { go: true }))
+					]
+				},
+				puzzle: {
+					title:
+						'<b>3 + 4 · Something to look forward to.</b> A kids’ puzzle along the bottom, answer at 7:45; sleeps-to chips under the date; the week’s note (Cousin day) in place of the nudge.',
+					cls: 'puzzle',
+					grid: () => [
+						clock({ chips: true }),
+						leaveNow,
+						weather,
+						...KIDS.map((k) => person(k, { week: true })),
+						puzzle(false)
+					]
+				},
+				answer: {
+					title:
+						'<b>3 · The answer</b> fades in at 7:45, a minute before the first kids leave, so they go out arguing about it.',
+					cls: 'puzzle',
+					grid: () => [
+						clock({ chips: true, time: '7:45' }),
+						leaveNow.replace('>12<', '>7<').replace('60%', '86%'),
+						weather,
+						...KIDS.map((k) => person(k, { week: true })),
+						puzzle(true)
+					]
+				}
+			};
+
+			const pick = new URLSearchParams(location.search).get('f');
+			if (pick) document.body.classList.add('one');
+			document.getElementById('root').innerHTML = Object.entries(FRAMES)
+				.filter(([id]) => !pick || id === pick)
+				.map(
+					([id, f]) => `<p class="caption" id="${id}">${f.title}</p>
+					<div class="stage">${tabs}<div class="grid ${f.cls || ''}">${f.grid().join('')}</div><div class="foot">mock</div></div>`
+				)
+				.join('');
+		</script>
+	</body>
+</html>

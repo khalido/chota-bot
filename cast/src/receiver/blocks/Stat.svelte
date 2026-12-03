@@ -23,7 +23,7 @@
 <div class="flex h-full flex-col justify-center">
 	<div class="label">{block.label}</div>
 	<div class="mt-4 flex items-baseline gap-3">
-		<span class="font-num text-[8.5rem] leading-none font-light text-neutral-100 tabular-nums"
+		<span class="font-num text-[8.5rem] leading-none font-medium text-neutral-100 tabular-nums"
 			>{shown}</span
 		>
 		{#if block.unit}<span class="text-[2.4rem] text-neutral-400">{block.unit}</span>{/if}

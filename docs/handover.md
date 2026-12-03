@@ -17,7 +17,7 @@ Package updates (`ai` 7.0.179, `better-auth` + `auth` 1.7.27, googleapis 190, Ki
 
 **Still uncommitted:** `backup.ts`, `jobs/db-backup.ts`, `src/env.ts` (`BACKUP_S3_*`): a nightly `home.db` copy to R2, kept 30 days, parked until KO makes the bucket. `docs/chota-overview.html` and `docs/page-watch.md` are never committed.
 
-**Package holds:** TypeScript 6 (7 breaks svelte-check), `usb` 2, vitest **5.1.0** (5.1.1's fork workers fail under Bun: `child.channel?.unref is not a function`), prettier-plugin-svelte **4.1.1** (4.2 adds spaces inside inline `<span>` text, which shows as gaps in the clock quote). Re-try both on the next update.
+**Package holds (3 Dec):** TypeScript 6 (7 breaks svelte-check), `usb` 2, prettier-plugin-svelte **4.1.1** (4.2 adds spaces inside inline `<span>` text, gaps in the clock quote), `@oxidezap/baileyrs` 0.3 (0.4 is out; WhatsApp is the channel KO uses while away, so try it when someone can re-link the phone if it breaks). vitest is back on ^5.1 (5.1.2 fixed the Bun fork-worker failure).
 
 ## Waiting on KO
 
