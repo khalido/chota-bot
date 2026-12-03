@@ -251,3 +251,27 @@ function numAfter(text: string | undefined, re: RegExp): number | undefined {
 	const s = matchAfter(text, re);
 	return s ? parseInt(s, 10) : undefined;
 }
+
+/**
+ * Run a school-wide portal read (the calendar, the daily notices) with the
+ * first kid's cookie that works; log in again only when none does. `read`
+ * returns null for a dead cookie or a failed call. Throws when even a fresh
+ * login fails.
+ */
+export async function withAnySentralCookie<T>(
+	label: string,
+	read: (baseUrl: string, cookie: string) => Promise<T | null>
+): Promise<T> {
+	const kids = configuredSentralKids();
+	const baseUrl = kids.map((k) => sentralConfig(k)?.baseUrl).find(Boolean);
+	if (!baseUrl) throw new Error(`Sentral ${label}: no kid configured`);
+	for (const kid of kids) {
+		const cookie = await getCookie(kid);
+		const got = cookie ? await read(baseUrl, cookie) : null;
+		if (got !== null) return got;
+	}
+	log('sentral', `${label}: no working cookie, logging in`);
+	const got = await read(baseUrl, await refreshSentralCookie(kids[0]));
+	if (got === null) throw new Error(`Sentral ${label} fetch failed even after a fresh login`);
+	return got;
+}

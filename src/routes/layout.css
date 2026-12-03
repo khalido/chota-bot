@@ -2,6 +2,8 @@
 @import 'tw-animate-css';
 @import 'shadcn-svelte/tailwind.css';
 @import '@fontsource-variable/inter';
+/* Black-and-white emoji for the thermal print (the Pi has no emoji font). Split by unicode-range, so a page loads only what it draws. */
+@import '@fontsource/noto-emoji/600.css';
 
 /* Class-based dark mode (Tailwind v4 syntax). The 'dark' class is toggled
    on <html> by app.html (initial) + +layout.svelte (ongoing) based on the
@@ -40,7 +42,7 @@
 }
 
 .plex {
-	font-family: 'IBM Plex Mono', ui-monospace, monospace;
+	font-family: 'IBM Plex Mono', 'Noto Emoji', ui-monospace, monospace;
 	font-feature-settings: 'liga' 0;
 }
 

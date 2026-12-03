@@ -11,6 +11,17 @@
 
 export type DayOfWeek = 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun';
 
+export interface PrintNote {
+	/** The weekday it prints on. */
+	day: DayOfWeek;
+	/** The box's heading, e.g. "COUSIN DAY", in capitals like the other headings. */
+	title: string;
+	/** Big and bold above the line, with a box to tick, e.g. "Did you call Cousin1?!". */
+	headline?: string;
+	/** One prints each week, in turn. Emoji print in black and white. */
+	lines: string[];
+}
+
 export interface BusTrip {
 	/** Human-readable label, e.g. "school". Used in the print receipt. */
 	label: string;
@@ -22,6 +33,10 @@ export interface BusTrip {
 	 *  3 departures around this time (one before / closest / one after)
 	 *  instead of "next 2 from now." */
 	targetTime?: string;
+	/** Minutes from the front door to the stop. The TV counts down to when to
+	 *  leave (bus less walk) instead of to the bus. Kids on the same trip share
+	 *  the first kid's. Omit to count to the bus. */
+	walkMins?: number;
 }
 
 export interface KidVolleyball {
@@ -108,6 +123,10 @@ export interface ChotaConfig {
 	 *  events with people chips on the dashboard + print. */
 	family?: FamilyMember[];
 	chores?: Chores;
+	/** Weekly notes on the kids' morning brief, e.g. a nudge to call a cousin
+	 *  every Wednesday. One line per week, taken in turn, so the same note
+	 *  reads fresh each week; put a joke in some of the lines. */
+	printNotes?: PrintNote[];
 	/** Family location for weather + sunrise/sunset.
 	 *  weather: optional thresholds for the headline rules engine.
 	 *  Sydney defaults are used when omitted. */

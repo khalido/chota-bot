@@ -5,6 +5,12 @@ import type { Block, Screen } from './schema.ts';
 type Of<T extends Block['type']> = Extract<Block, { type: T }>;
 
 const iso = (now: number, minutes: number) => new Date(now + minutes * 60_000).toISOString();
+/** "7:52", local time, `minutes` from now: for notes that name a bus time. */
+const clock = (now: number, minutes: number) =>
+	new Date(now + minutes * 60_000).toLocaleTimeString('en-AU', {
+		hour: 'numeric',
+		minute: '2-digit'
+	});
 /** The top of the hour `h` hours from now. */
 const onHour = (now: number, h: number) => {
 	const d = new Date(now + h * 3_600_000);
@@ -221,7 +227,7 @@ export function exampleScreens(now = Date.now()) {
 		id: 'kids',
 		title: 'Morning',
 		columns: 4,
-		rows: [5, 8],
+		rows: [5, 8, 2, 1.4],
 		blocks: [
 			{ type: 'clock' },
 			{
@@ -229,7 +235,9 @@ export function exampleScreens(now = Date.now()) {
 				label: 'School bus',
 				at: iso(now, 6.5),
 				from: iso(now, -20),
-				note: 'M30 to school'
+				note: 'M30 at ' + clock(now, 12.5),
+				late: 3,
+				next: { at: iso(now, 27.5), note: 'M30' }
 			},
 			{
 				type: 'weather',
@@ -237,7 +245,8 @@ export function exampleScreens(now = Date.now()) {
 					tempC: 17.6,
 					condition: 'Showers',
 					note: 'High 21° · Rain easing by 2 pm',
-					wear: 'Umbrella and a jumper'
+					wear: 'Umbrella and a jumper',
+					rain: { text: 'Rain until 2pm', wet: true }
 				},
 				trace: Array.from({ length: 16 }, (_, i) => ({
 					at: onHour(now, i - 3),
@@ -254,6 +263,7 @@ export function exampleScreens(now = Date.now()) {
 				span: 2,
 				name: 'Kid1',
 				hours: { start: iso(now, 50), end: iso(now, 430) },
+				leave: { at: iso(now, 6.5), late: 3 },
 				nudge: 'Sports uniform: PE today',
 				events: [
 					{ id: 'k1a', title: 'Drop-off', start: iso(now, -3), end: iso(now, 0.2) },
@@ -273,6 +283,11 @@ export function exampleScreens(now = Date.now()) {
 				span: 2,
 				name: 'Kid2',
 				hours: { start: iso(now, 50), end: iso(now, 430) },
+				leave: { at: iso(now, 24.5) },
+				note: {
+					title: 'Cousin day',
+					text: 'Did you call Cousin1? Even a snail would have by now.'
+				},
 				nudge: 'Library books back',
 				events: [
 					{ id: 'k2a', title: 'Piano', start: iso(now, 460), end: iso(now, 490) },
@@ -283,6 +298,28 @@ export function exampleScreens(now = Date.now()) {
 					{ date: day(12), title: 'School concert' }
 				],
 				chores: [{ text: 'Empty the dishwasher' }]
+			},
+			{
+				type: 'text',
+				span: 4,
+				title: 'Puzzle',
+				text: "A man pushes his car up to a hotel and at once knows he's bankrupt. Why?",
+				reveal: {
+					at: iso(now, 5.5),
+					text: "He's playing Monopoly: his car token landed on a hotel he can't pay for."
+				}
+			},
+			{
+				type: 'text',
+				span: 4,
+				title: 'Notices',
+				text: '',
+				ticker: [
+					{ text: 'Art Club - back next week' },
+					{ text: 'Year 9 camp forms due Friday', who: ['Kid1'] },
+					{ text: 'Choir practice moves to the hall' },
+					{ text: 'Library books due back by Thursday', who: ['Kid2'] }
+				]
 			}
 		]
 	};

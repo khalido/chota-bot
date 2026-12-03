@@ -17,12 +17,7 @@ import { dirname, join } from 'node:path';
 import { log } from '#lib/server/log.ts';
 import { sydneyYMD, ymdAddDays } from '#lib/time.ts';
 import { getSchoolWeek } from './schoolterms.ts';
-import {
-	configuredSentralKids,
-	getCookie,
-	refreshSentralCookie,
-	sentralConfig
-} from './sentral.ts';
+import { withAnySentralCookie } from './sentral.ts';
 
 export interface SentralEvent {
 	id: number;
@@ -160,28 +155,17 @@ async function fetchCalendar(
 }
 
 /**
- * Fetch this term's calendar and save it. Tries each kid's cookie (one school,
- * one calendar) and logs in again only when none works. Returns the event
+ * Fetch this term's calendar and save it, with any kid's cookie (one school,
+ * one calendar). Returns the event
  * count, or 0 outside term time (nothing fetched).
  */
 export async function refreshSentralCalendar(now = new Date()): Promise<number> {
 	const week = await getSchoolWeek(now);
 	if (!week) return 0;
-	const kids = configuredSentralKids();
-	const baseUrl = kids.map((k) => sentralConfig(k)?.baseUrl).find(Boolean);
-	if (!baseUrl) throw new Error('Sentral calendar: no kid configured');
 	const year = sydneyYMD(now).slice(0, 4);
-	let json: unknown | null = null;
-	for (const kid of kids) {
-		const cookie = await getCookie(kid);
-		if (cookie) json = await fetchCalendar(baseUrl, cookie, year, week.term);
-		if (json) break;
-	}
-	if (!json) {
-		log('sentral', 'calendar: no working cookie, logging in');
-		json = await fetchCalendar(baseUrl, await refreshSentralCookie(kids[0]), year, week.term);
-	}
-	if (!json) throw new Error('Sentral calendar fetch failed even after a fresh login');
+	const json = await withAnySentralCookie('calendar', (baseUrl, cookie) =>
+		fetchCalendar(baseUrl, cookie, year, week.term)
+	);
 	const events = parseSentralCalendar(json);
 	const path = calendarPath();
 	await mkdir(dirname(path), { recursive: true });

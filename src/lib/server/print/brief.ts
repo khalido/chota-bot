@@ -14,7 +14,7 @@
  */
 import { getConfig } from '#lib/server/config.ts';
 import { getChores } from '#lib/server/chores.ts';
-import type { BusTrip, FamilyMember } from '#lib/config.ts';
+import type { BusTrip, FamilyMember, PrintNote } from '#lib/config.ts';
 import { getBus, schoolRunLine, type BusDeparture } from '#lib/server/tools/bus.ts';
 import { getWeather } from '#lib/server/tools/weather.ts';
 import { getCalendar, type CalendarEvent } from '#lib/server/tools/calendar.ts';
@@ -144,7 +144,31 @@ export interface BriefData {
 	boughtRecently?: string[];
 	/** Daily picture + fact (bootprint.space), or null if the lookup failed. */
 	fact: { text: string; image?: string } | null;
+	/** This weekday's notes from `chota.config.ts > printNotes`, one line each. Kids' morning sheets only. */
+	notes: { title: string; headline?: string; line: string }[];
 	closing: string;
+}
+
+/** Any Monday: weeks are counted from it, so each note's lines are taken in turn. */
+const WEEK_ZERO = '2026-01-05';
+
+/**
+ * The notes for `ref`'s weekday, each with this week's line. Every kid gets
+ * the same line on the day; the next week moves to the next one.
+ */
+export function pickPrintNotes(
+	notes: PrintNote[],
+	ref: Date
+): { title: string; headline?: string; line: string }[] {
+	const day = sydneyDayOfWeek(ref);
+	const week = Math.floor(ymdDiffDays(WEEK_ZERO, sydneyYMD(ref)) / 7);
+	return notes
+		.filter((n) => n.day === day && n.lines.length)
+		.map((n) => ({
+			title: n.title,
+			...(n.headline ? { headline: n.headline } : {}),
+			line: n.lines[((week % n.lines.length) + n.lines.length) % n.lines.length]
+		}));
 }
 
 export async function gatherBrief({
@@ -282,6 +306,7 @@ export async function gatherBrief({
 		fact: bootprint
 			? { text: bootprint.fact, ...(bootprint.image ? { image: bootprint.image } : {}) }
 			: null,
+		notes: tomorrow ? [] : pickPrintNotes(config.printNotes ?? [], ref),
 		closing
 	};
 }

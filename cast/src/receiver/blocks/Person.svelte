@@ -1,6 +1,6 @@
 <!--
-  One person's day, in their colour (theme.people): name, school or work hours with a bar through the day, a nudge,
-  dates coming up with a countdown, today's events (a finished one fades and the rest glide up: animate:flip), and
+  One person's day, in their colour (theme.people): name, when they leave (then school or work hours) with a bar
+  through the day, the day's note and a nudge, dates coming up with a countdown, today's events (a finished one fades and the rest glide up: animate:flip), and
   chores.
 -->
 <script lang="ts">
@@ -21,13 +21,20 @@
 		{ duration: 1000, easing: cubicOut }
 	);
 
+	/** "Leave 7:46" until then, "Leave now" for 5 minutes after, then gone (chota sends the next one). */
+	const leave = $derived(block.leave && { ...block.leave, ms: at(block.leave.at) });
+	const leaving = $derived(
+		leave && view.now < leave.ms + 5 * 60_000 ? (view.now < leave.ms ? 'soon' : 'now') : null
+	);
+
 	const DAY = 86_400_000;
 	const today = $derived(Date.parse(isoDay(view.now)));
 	const dates = $derived(
 		(block.dates ?? [])
 			.map((d) => ({ ...d, ms: Date.parse(d.date) }))
 			.filter((d) => d.ms >= today)
-			.slice(0, 2)
+			// The day's note takes the dates' room, so chores stay on screen in a narrow column.
+			.slice(0, block.note ? 0 : 2)
 	);
 	const away = (ms: number) => {
 		const n = Math.round((ms - today) / DAY);
@@ -61,7 +68,14 @@
 	></div>
 	<div class="flex items-baseline justify-between gap-6">
 		<h2 class="text-[3.2rem] leading-none font-medium" style:color="var(--who)">{block.name}</h2>
-		{#if block.hours?.label || hours}
+		{#if leave && leaving}
+			<span class="flex items-baseline gap-3 whitespace-nowrap">
+				<span class="font-num text-[2.4rem] text-neutral-100 tabular-nums"
+					>Leave {leaving === 'now' ? 'now' : time(leave.ms)}</span
+				>
+				{#if leave.late}<span class="text-[1.6rem] text-amber-300">{leave.late} min late</span>{/if}
+			</span>
+		{:else if block.hours?.label || hours}
 			<span class="font-num text-[2.4rem] text-neutral-300 tabular-nums">
 				{block.hours?.label ?? 'School'}
 				{#if hours}{time(hours.start)}–{time(hours.end)}{/if}
@@ -78,6 +92,21 @@
 		</div>
 	{/if}
 
+	{#if block.note}
+		<div
+			class="mt-4 rounded-[0.8rem] border-l-[0.4rem] bg-white/[0.04] px-5 py-2"
+			style:border-color="var(--who)"
+		>
+			{#if block.note.title}
+				<div class="text-[1.2rem] tracking-[0.2em] uppercase" style:color="var(--who)">
+					{block.note.title}
+				</div>
+			{/if}
+			<div class="line-clamp-2 text-[1.9rem] leading-snug text-neutral-100">
+				{block.note.text}
+			</div>
+		</div>
+	{/if}
 	<div class="mt-4 grid min-h-0 flex-1 grid-cols-[1.15fr_1fr] gap-x-10">
 		<div class="min-w-0">
 			{#if events.length}
@@ -111,7 +140,7 @@
 				{/if}
 			{/if}
 		</div>
-		<div class="flex min-w-0 flex-col">
+		<div class="flex min-w-0 flex-col gap-3">
 			{#if block.nudge}
 				<div
 					class="line-clamp-2 rounded-[0.8rem] border-l-[0.4rem] bg-white/[0.04] px-5 py-2 text-[2rem] leading-snug text-neutral-100"
@@ -122,7 +151,7 @@
 			{/if}
 
 			{#if dates.length}
-				<ul class="mt-4 flex flex-col gap-3">
+				<ul class="mt-1 flex flex-col gap-3">
 					{#each dates as d (d.date + d.title)}
 						<li data-item>
 							<div class="text-[1.5rem] text-neutral-400">

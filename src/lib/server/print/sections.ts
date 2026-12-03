@@ -21,6 +21,8 @@ import { scheduleSection, schoolBreakSection } from './school-section';
 
 type BodyByKind =
 	| { kind: 'lines'; lines: string[] }
+	/** A weekly note: a big headline with a box to tick, then the week's line. Unnumbered (n = 0). */
+	| { kind: 'note'; headline?: string; line: string }
 	| { kind: 'weather'; icon: string; lines: string[] }
 	| {
 			kind: 'events';
@@ -117,11 +119,12 @@ export function isPrintRecipient(who: string): boolean {
 	return who === FAMILY_RECIPIENT || getRecipients().includes(who);
 }
 
-/** Drop nulls, assign 1-based section numbers. */
+/** Drops the nulls and numbers the rest 01, 02, …; a note gets 0, so the numbers stay the same every day. */
 function numberSections(bodies: (PrintSectionBody | null)[]): PrintSection[] {
+	let n = 0;
 	return bodies
 		.filter((b): b is PrintSectionBody => b !== null)
-		.map((b, i) => ({ ...b, n: i + 1 }));
+		.map((b) => ({ ...b, n: b.kind === 'note' ? 0 : ++n }));
 }
 
 /** Sort weight for a task's due-window — overdue floats up, tomorrow sinks. */
@@ -382,6 +385,17 @@ function factSection(d: BriefData): PrintSectionBody | null {
 	};
 }
 
+/** The day's notes from config (a weekly "call your cousin"), kids only, at the top of the sheet. */
+function noteSections(d: BriefData, isParent: boolean): PrintSectionBody[] {
+	if (isParent) return [];
+	return d.notes.map((n) => ({
+		title: n.title,
+		kind: 'note',
+		...(n.headline ? { headline: n.headline } : {}),
+		line: n.line
+	}));
+}
+
 // ── briefs ──────────────────────────────────────────────────────────────────
 
 /**
@@ -430,6 +444,7 @@ export function recipientToSections(
 		null;
 	const isParent = !d.kids.some((k) => k.toLowerCase() === who.toLowerCase());
 	return numberSections([
+		...noteSections(d, isParent),
 		weatherSection(d),
 		scheduleSection(schedule, busLine, d.schoolWeek, d.schoolUpcoming) ?? schoolBreakSection(d),
 		isParent ? todaySection(d, who) : todayEventsSection(d),
@@ -464,7 +479,7 @@ export function sectionsToText(
 			: `${date}  ${name}`;
 	const lines: string[] = [head, ''];
 	for (const s of sections) {
-		lines.push(`${pad2(s.n)} ${s.title}`);
+		lines.push(s.n ? `${pad2(s.n)} ${s.title}` : s.title);
 		switch (s.kind) {
 			case 'lines':
 			case 'weather':
@@ -506,6 +521,10 @@ export function sectionsToText(
 				break;
 			case 'quote':
 				lines.push(...s.lines, `— ${s.attribution}`);
+				break;
+			case 'note':
+				if (s.headline) lines.push(`${s.headline}  [ ]`);
+				lines.push(s.line);
 				break;
 			case 'puzzle':
 				lines.push(s.q);

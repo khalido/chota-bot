@@ -1,6 +1,7 @@
 <!--
   "Leave in 6 min", big, with a bar that fills as the time nears. The minutes ease down (Tween) rather than jump, and
-  the colour warms from the accent to amber in the last three minutes. Nothing blinks.
+  the colour warms from the accent to amber in the last three minutes. Nothing blinks. A late bus shows in amber, and
+  the bus after it sits underneath, for when this one is missed.
 -->
 <script lang="ts">
 	import { Tween } from 'svelte/motion';
@@ -18,6 +19,12 @@
 		easing: cubicOut
 	});
 	const urgent = $derived(left <= 3);
+	/** "M30 at 7:52 · 3 min late · by 7:46": the late part in amber. */
+	const parts = $derived([
+		...(block.note ? [{ text: block.note }] : []),
+		...(block.late ? [{ text: `${block.late} min late`, late: true }] : []),
+		{ text: `by ${time(leaveAt)}` }
+	]);
 </script>
 
 <div class="flex h-full flex-col">
@@ -25,7 +32,7 @@
 	<div class="mt-3 flex items-baseline gap-4 {urgent ? 'text-amber-300' : 'text-neutral-100'}">
 		{#if left > 0}
 			<span class="text-[2.4rem] font-light">in</span>
-			<span class="font-num text-[9.5rem] leading-none font-light tabular-nums"
+			<span class="font-num text-[9.5rem] leading-none font-medium tabular-nums"
 				>{Math.round(mins.current)}</span
 			>
 			<span class="text-[2.4rem] font-light">min</span>
@@ -42,6 +49,13 @@
 		></div>
 	</div>
 	<div class="mt-3 truncate text-[1.6rem] text-neutral-400">
-		{block.note ?? ''}{block.note ? ' · ' : ''}by {time(leaveAt)}
+		{#each parts as p, i (i)}<span class={p.late ? 'text-amber-300' : ''}
+				>{i ? ' · ' : ''}{p.text}</span
+			>{/each}
 	</div>
+	{#if block.next}
+		<div class="mt-1 truncate text-[1.4rem] text-neutral-500">
+			Miss it: next {block.next.note ? `${block.next.note} ` : ''}at {time(at(block.next.at))}
+		</div>
+	{/if}
 </div>

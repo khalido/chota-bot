@@ -95,6 +95,7 @@ const DATA: BriefData = {
 	fact: {
 		text: 'Earth is the only planet in the solar system not named after a Greek or Roman god.'
 	},
+	notes: [],
 	closing: ''
 };
 
@@ -122,6 +123,27 @@ const KID1_SCHEDULE: SchedulePeriod[] = [
 ];
 
 describe('print pipeline', () => {
+	it("puts the day's note first on a kid's sheet, never a parent's", () => {
+		const d = {
+			...DATA,
+			notes: [{ title: 'CALL YOUR COUSIN', headline: 'Did you call? 📞', line: 'Go on.' }]
+		};
+		const kid = recipientToSections('Kid1', d, KID1_SCHEDULE);
+		// Unnumbered, so WEATHER stays 01 on the note's day too.
+		expect(kid[0]).toMatchObject({
+			n: 0,
+			kind: 'note',
+			headline: 'Did you call? 📞',
+			line: 'Go on.'
+		});
+		expect(kid[1]).toMatchObject({ n: 1, title: 'WEATHER' });
+		const text = sectionsToText(DATA.date, kid, '', 'Kid1', DATA.printedAt);
+		expect(text).toContain('CALL YOUR COUSIN\nDid you call? 📞  [ ]\nGo on.\n\n01 WEATHER');
+		expect(recipientToSections('Parent1', d).some((s) => s.title === 'CALL YOUR COUSIN')).toBe(
+			false
+		);
+	});
+
 	it('kid brief — name masthead, school section with code/teacher/room + bus + sport reminder', () => {
 		const text = sectionsToText(
 			DATA.date,

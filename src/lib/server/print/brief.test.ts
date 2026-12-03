@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pickAroundTarget } from './brief';
+import { pickAroundTarget, pickPrintNotes } from './brief';
 import { cleanListName } from '#lib/server/tools/ticktick.ts';
 import { wrapItems } from './sections';
 import type { BusDeparture } from '#lib/server/tools/bus.ts';
@@ -139,5 +139,33 @@ describe('cleanListName', () => {
 
 	it('does not strip a leading digit (it is alphanumeric)', () => {
 		expect(cleanListName('2024 Goals')).toBe('2024 Goals');
+	});
+});
+
+describe('pickPrintNotes', () => {
+	const notes = [
+		{ day: 'Wed' as const, title: 'CALL YOUR COUSIN', lines: ['one', 'two', 'three'] },
+		{ day: 'Mon' as const, title: 'BINS', lines: ['bins out'] }
+	];
+	// Sydney noon, so the weekday never slips across midnight UTC.
+	const at = (ymd: string) => new Date(`${ymd}T12:00:00+11:00`);
+
+	it('prints only on its weekday', () => {
+		expect(pickPrintNotes(notes, at('2026-12-01'))).toEqual([]); // a Tuesday
+		expect(pickPrintNotes(notes, at('2026-12-02')).map((n) => n.title)).toEqual([
+			'CALL YOUR COUSIN'
+		]);
+	});
+
+	it('takes the next line each week and wraps round', () => {
+		const lines = ['2026-12-02', '2026-12-09', '2026-12-16', '2026-12-23'].map(
+			(d) => pickPrintNotes(notes, at(d))[0].line
+		);
+		expect(new Set(lines.slice(0, 3)).size).toBe(3);
+		expect(lines[3]).toBe(lines[0]);
+	});
+
+	it('skips a note with no lines', () => {
+		expect(pickPrintNotes([{ day: 'Wed', title: 'X', lines: [] }], at('2026-12-02'))).toEqual([]);
 	});
 });

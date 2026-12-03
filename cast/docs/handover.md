@@ -26,6 +26,10 @@ Issue khalido/chota-bot#2. A Play Store app anyone can install: the same board w
 - `docs/tv-app-mock.html`: the mock.
 - **Open decisions for KO** (`tv-app.md` § Open decisions): 1 link service, 2 space and On this day, 5 kids filter, 6 Play audience, 7 TV only, 8 name, 9 gallery machines or our own.
 
+## Morning board ideas
+
+`docs/morning-ideas.md`: nine ranked ideas for the 07:00–08:30 board, mocks in `docs/morning-ideas-mock.html`. Built 3 Dec (uncommitted, receiver not deployed): leave time with walk, late and next bus; each kid's leave time; the weekly print note; a cancelled or late bus banner; the day's puzzle with its answer at leave time; a scrolling ticker of the school's Daily Notices (a field on `text`, so safe to send before a receiver deploy). New protocol fields are all optional, so chota can send them to the old receiver; deploy the receiver to show them. Still to do: Go time, sleeps-to chips, the remote (OK to tick a chore), and `walkMins` in the real `chota.config.ts`.
+
 ## Decisions
 
 - OLED briefing design (KO approved 17 Nov): pure black, hairline cells instead of grey fills, a warm dimmed grey scale (`receiver.css` overrides Tailwind's neutrals), one amber accent, Inter plus Fraunces italic for the greeting (self-hosted: the CSP blocks font CDNs), a faint time-of-day wash. Cells are placed explicitly by `layout.ts` (row and column spans, `screen.rows` weights) and zoomed by their share of the screen.

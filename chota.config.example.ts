@@ -34,7 +34,10 @@ export default defineChota({
 	kids: [
 		{
 			name: 'Kid1',
-			buses: [{ label: 'school', stop: '0000000', routes: ['123'], targetTime: '08:00' }],
+			// walkMins (optional): door to stop, so the TV says when to leave, not when the bus comes.
+			buses: [
+				{ label: 'school', stop: '0000000', routes: ['123'], targetTime: '08:00', walkMins: 5 }
+			],
 			// Weekend volleyball (optional): the kid's next game + duty roster on
 			// the Friday-evening family sheet. `draw` is the division page URL,
 			// copy-pasted from volleyballnsw.com.au; `team` matches as a
@@ -109,6 +112,17 @@ export default defineChota({
 	// Print-output options. `factImage` adds the bootprint picture to the DID
 	// YOU KNOW section — off for now, flip to true to print it.
 	print: { factImage: false },
+	// A weekly note at the top of each kid's morning brief, one line a week in turn.
+	printNotes: [
+		{
+			day: 'Wed',
+			title: 'COUSIN DAY',
+			lines: [
+				'Did you call Cousin1?! 📞',
+				'Did you call Cousin1?! 🐌 Even a snail would have by now.'
+			]
+		}
+	],
 	// Thermal printer (MUNBYN ITPP098P or similar 80mm ESC/POS). Vendor/product
 	// IDs from `lsusb` / `system_profiler SPUSBDataType`. Column width is set in
 	// code (Font A ≈ 46 cols on an 80mm head); the "test" print's ruler confirms.
