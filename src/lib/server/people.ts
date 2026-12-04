@@ -42,7 +42,7 @@ export function parseEventPeople(title: string, family: FamilyMember[] = []): st
  */
 export function parseTaskPeople(
 	title: string,
-	tags: string[] = [],
+	tags: string[] | null = [],
 	family: FamilyMember[] = [],
 	assigneeEmail?: string | null
 ): string[] {
@@ -50,7 +50,7 @@ export function parseTaskPeople(
 	const email = assigneeEmail?.toLowerCase();
 	const assignee = email && family.find((m) => m.email?.toLowerCase() === email);
 	if (assignee) return [assignee.name];
-	const tagSet = new Set(tags.map((t) => t.toLowerCase()));
+	const tagSet = new Set((tags ?? []).map((t) => t.toLowerCase()));
 	const byTag = family
 		.filter((m) => m.aliases.some((a) => tagSet.has(a.toLowerCase())))
 		.map((m) => m.name);
