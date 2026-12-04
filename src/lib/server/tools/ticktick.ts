@@ -46,7 +46,8 @@ export interface Task {
 	dueDate?: string;
 	startDate?: string;
 	isAllDay?: boolean;
-	tags?: string[];
+	/** TickTick sends null for a task with no tags. */
+	tags?: string[] | null;
 	/** The section (TickTick "column") the task sits in, if the list has sections. */
 	columnId?: string | null;
 	/** The assigned list member's TickTick username (their email). */

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseEventPeople } from './people';
+import { parseEventPeople, parseTaskPeople } from './people';
 import type { FamilyMember } from '#lib/config.ts';
 
 // Placeholder family — real names live only in the gitignored chota.config.ts.
@@ -74,5 +74,12 @@ describe('parseEventPeople', () => {
 	it('returns empty for empty title or family', () => {
 		expect(parseEventPeople('', FAMILY)).toEqual([]);
 		expect(parseEventPeople('Kid1 swim', [])).toEqual([]);
+	});
+});
+
+describe('parseTaskPeople', () => {
+	it('reads tags, and takes TickTick’s null for no tags', () => {
+		expect(parseTaskPeople('Pack bag', ['k1'], FAMILY)).toEqual(['Kid1']);
+		expect(parseTaskPeople('Kid2 pack bag', null, FAMILY)).toEqual(['Kid2']);
 	});
 });
