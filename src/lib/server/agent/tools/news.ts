@@ -14,7 +14,7 @@ import spec from '#lib/server/decisions/feed-pick.json';
 import { sydneyDateShort } from '#lib/time.ts';
 
 export const newsTool = tool({
-	description: `Recent posts and news from the feeds the family follows, best first, with links. Topics: ai (AI and software blogs: Simon Willison, Karpathy, Anthropic…), tech (Hacker News best), pakistan (Dawn and others), science (Quanta, NASA…), kids (kids' science). Use for "what's new in AI", "any Pakistan news today", "best of HN this week", "anything for the kids about space". Also searches up to a year back by words or a blog's name ("what has Karpathy written lately" → query "karpathy", days 365). Prefer this over web_search for news from these sources; use web_search for anything else. Items with noRewrite must be quoted as given, with credit, never reworded. Tags you can filter on: ${Object.keys(spec.tags).join(', ')}.`,
+	description: `Recent posts and news from the feeds the family follows, best first, with links. Topics: ai (AI and software blogs: Simon Willison, Karpathy, Anthropic…), tech (Hacker News best), pakistan (Dawn and others), science (Quanta, NASA…), kids (kids' science). Use for "what's new in AI", "any Pakistan news today", "best of HN this week", "anything for the kids about space". Also searches up to a year back by words or a blog's name ("what has Karpathy written lately" → query "karpathy", days 365). Prefer this over web_search for news from these sources; use web_search for anything else. A digest is a short write-up already made for the reader (busy HN threads include what the comments think); prefer it over the summary. Items with noRewrite must be quoted as given, with credit, never reworded. Tags you can filter on: ${Object.keys(spec.tags).join(', ')}.`,
 	inputSchema: z.object({
 		topic: z.enum(FEED_TOPICS).optional().describe('Leave out for every topic.'),
 		query: z
@@ -37,7 +37,8 @@ export const newsTool = tool({
 				source: i.source,
 				date: sydneyDateShort(i.published),
 				link: i.link,
-				summary: i.summary.slice(0, 300),
+				// A no-rewrite item is quoted as sent, so it never carries a digest, even a merged copy's.
+				...(i.digest && !i.noRewrite ? { digest: i.digest } : { summary: i.summary.slice(0, 300) }),
 				...(i.tags.length ? { tags: i.tags } : {}),
 				...(i.worth !== null ? { worth: Math.round(i.worth * 100) / 100 } : {}),
 				...(i.discussion ? { discussion: i.discussion } : {}),

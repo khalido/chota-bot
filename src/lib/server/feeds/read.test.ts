@@ -32,7 +32,8 @@ function seed() {
 		pickP: 0.9,
 		body: 'My yearly goals.',
 		canonicalUrl: 'https://k.example/goals',
-		tags: ['ai']
+		tags: ['ai'],
+		digest: 'Karpathy sets goals.'
 	});
 	add(ai, 'k0', 'Old goals post', { publishedAt: ago(200), body: 'Goals from last year.' });
 	add(hn, 'h1', 'Goals for 2026 (HN)', { pickP: 0.95, canonicalUrl: 'https://k.example/goals' });
@@ -45,6 +46,11 @@ describe('findNews', () => {
 	it('lists best first, unjudged as middling, the same story once', () => {
 		const titles = findNews(seed(), {}, NOW).map((i) => i.title);
 		expect(titles).toEqual(['Goals for 2026 (HN)', 'Unjudged one', 'A weak link post']);
+	});
+
+	it('keeps the digest when the copy that has it is not the one listed', () => {
+		const top = findNews(seed(), {}, NOW)[0];
+		expect(top).toMatchObject({ title: 'Goals for 2026 (HN)', digest: 'Karpathy sets goals.' });
 	});
 
 	it('filters by topic, tag and words, including the blog name, and reaches back by days', () => {

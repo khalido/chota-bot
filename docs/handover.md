@@ -1,8 +1,8 @@
-# Handover — 2026-12-09
+# Handover — 2026-12-10
 
 Read `CLAUDE.md` first, then this. The next stretch of work is open-ended improvement by another agent (Gemini in Antigravity). Everything below is safe to start from a fresh checkout of `main`.
 
-## In progress: the feed reader (started 9 Dec)
+## In progress: the feed reader (started 9 Dec, live 10 Dec)
 
 KO approved the plan in [`docs/feeds.md`](feeds.md); it is the spec. Build it in this order and tick each step here as it lands, so whoever picks this up (Claude or Gemini in Antigravity) knows where it stopped:
 
@@ -13,7 +13,10 @@ KO approved the plan in [`docs/feeds.md`](feeds.md); it is the spec. Build it in
 - [x] `src/lib/server/feeds/judge.ts` + `decisions/feed-pick.json` + job `feed-judge` (:10 past), with `decide` mocked in tests
 - [x] agent tool `news` (`agent/tools/news.ts`, registered in `agent/index.ts`)
 - [x] Gemini review of the diff, then `/ko-review`, then a local run against the real feeds (all findings fixed; 23 of 24 real feeds fetched, Jev judged 40 in 9 s)
-- [ ] KO's real feed list in `chota.config.ts > feeds` (the 24 checked feeds are in `docs/feeds.md` § Sources), then commit, deploy, and watch the first `feed-refresh` and `feed-judge` runs in `/admin/jobs`
+- [x] KO's 24 feeds in `chota.config.ts`; deployed `f2ea2ef` on 10 Dec. First runs: 588 entries from 24 feeds in 6 s, Jev judged 150 in 37 s
+- [x] Digests (`feeds/digest.ts`, `feeds/web.ts` for HN and Exa, job `feed-digest` at :20, recipes in the job file): built and tried on a copy of the box's data. HN feed switched to `best?comments=80` in both configs
+- [ ] Commit, copy `chota.config.ts` to the box, deploy, watch the first `feed-digest` run
+- [ ] `ko` on the Pi as an agent tool for occasional asks only (flights, polymarket, papers, yt, reddit, x, HN search), once KO has finished improving it. Frequent work stays in chota's TS
 - [ ] `tools/wikipedia.ts` (daily featured content), after the reader works
 
 Fetch and judge stay two jobs on purpose: KO wants to iterate on judging without touching fetching. Reference code: `~/code/jaldi/jaldi-agent/src/feeds/feeds.ts`. Nothing is committed until KO asks.

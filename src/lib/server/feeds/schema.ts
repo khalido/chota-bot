@@ -73,6 +73,11 @@ export const feedEntry = sqliteTable(
 		judgedAt: ms('judged_at'),
 		judgeAttempts: integer('judge_attempts').notNull().default(0),
 		expiredAt: ms('expired_at'),
+		/** A short write-up from a `feed-digest` recipe (hn, kids, brief). */
+		digest: text('digest'),
+		/** "<recipe> · <model>" once written, or "<recipe> · skip: <why>" when there was nothing to summarise. */
+		digestBy: text('digest_by'),
+		digestTries: integer('digest_tries').notNull().default(0),
 		// The big columns last: SQLite reads past a large value to reach any column after it,
 		// so the filters above (expired_at, judged_at, dates) never touch a year of text.
 		/** Every tag probability, so a threshold can move without asking again. */

@@ -26,6 +26,8 @@ export interface NewsItem {
 	published: Date;
 	link: string | null;
 	summary: string;
+	/** A short write-up from `feed-digest`, when one was made. */
+	digest: string | null;
 	tags: string[];
 	worth: number | null;
 	discussion: string | null;
@@ -69,6 +71,7 @@ export function findNews(db: FeedsDb, q: NewsQuery, now = new Date()): NewsItem[
 			seenAt: feedEntry.seenAt,
 			link: feedEntry.link,
 			summary: feedEntry.summary,
+			digest: feedEntry.digest,
 			tags: feedEntry.tags,
 			pickP: feedEntry.pickP,
 			discussionUrl: feedEntry.discussionUrl,
@@ -89,6 +92,7 @@ export function findNews(db: FeedsDb, q: NewsQuery, now = new Date()): NewsItem[
 		if (had) {
 			had.discussion ??= r.discussionUrl;
 			had.noRewrite ||= r.noRewrite;
+			had.digest ??= r.digest;
 			continue;
 		}
 		if (byKey.size >= (q.limit ?? 10)) continue;
@@ -99,6 +103,7 @@ export function findNews(db: FeedsDb, q: NewsQuery, now = new Date()): NewsItem[
 			published: r.publishedAt ?? r.seenAt,
 			link: r.link,
 			summary: r.summary,
+			digest: r.digest,
 			tags: r.tags ?? [],
 			worth: r.pickP,
 			discussion: r.discussionUrl,
