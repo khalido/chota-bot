@@ -76,6 +76,7 @@
 		"cheerio": "^1.2.0",
 		"croner": "^11.0.1",
 		"exa-js": "^2.30.0",
+		"feedsmith": "^3.1.0",
 		"googleapis": "^190.0.0",
 		"grammy": "^1.48.0",
 		"lru-cache": "^11.5.4",

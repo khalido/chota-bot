@@ -1,0 +1,21 @@
+{
+	"$comment": "Jev judgment on each new feed entry (feeds/judge.ts, job feed-judge). One call asks `worth` and every tag together over the entry's feed, title, summary and opening text. `worth` is stored as a probability (pick_p) and never thresholded here: readers choose their own cut. A tag is kept at or above `threshold`; every probability is stored, so moving the threshold needs no re-asking. Tune here, not in code: an edit changes the stored questions hash.",
+	"model": "typesafe-ai/jev",
+	"threshold": 0.7,
+	"instructions": "One new entry from a news feed or blog that a family's home bot follows. `audience` says who the feed is for: ko (a parent who builds software and AI tools, follows AI, tech and Pakistan news), kids (school-age children curious about science and maths) or family.",
+	"worth": "Worth showing to the feed's audience: substantive and interesting (a real finding, an idea, a useful explainer, news that matters), not filler, a promo, a listicle, a sponsored post, a short link post with no substance, or a minor update.",
+	"tags": {
+		"ai": "Artificial intelligence: models, agents, research, products, policy.",
+		"programming": "Software development: code, tools, languages, engineering practice.",
+		"science": "A scientific finding or explainer.",
+		"maths": "Mathematics: a result, a puzzle, a proof or a maths explainer.",
+		"space": "Space, astronomy, planets, missions.",
+		"nature": "Animals, plants, environment, climate, weather.",
+		"health": "Health, medicine, the body, the brain.",
+		"education": "Learning, teaching, schools, how kids learn.",
+		"politics": "Government, elections, law, conflict.",
+		"business": "Companies, markets, the economy, money.",
+		"kid-friendly": "Fine and interesting for a curious 10-year-old to read or hear about: nothing violent, graphic, frightening or adult.",
+		"long-read": "An essay or in-depth piece worth sitting down with, not a short news item."
+	}
+}

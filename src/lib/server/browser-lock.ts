@@ -7,15 +7,7 @@
  * a `/print` tapped on Telegram mid-login kills the login's page, and two
  * concurrent logins interleave commands. Everything that talks to
  * agent-browser goes through `withBrowser()` so only one flow runs at a time.
- *
- * Plain promise chain, no timeout of its own — callers already bound their
- * work with exec timeouts, so a stuck entry can't wedge the chain forever.
  */
-let chain: Promise<unknown> = Promise.resolve();
+import { makeLock } from './lock.ts';
 
-export function withBrowser<T>(fn: () => Promise<T>): Promise<T> {
-	const run = chain.then(fn);
-	// Keep the chain alive after a failure; the caller still sees the rejection.
-	chain = run.catch(() => {});
-	return run;
-}
+export const withBrowser = makeLock();

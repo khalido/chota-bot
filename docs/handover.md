@@ -1,6 +1,24 @@
-# Handover — 2026-12-07
+# Handover — 2026-12-09
 
 Read `CLAUDE.md` first, then this. The next stretch of work is open-ended improvement by another agent (Gemini in Antigravity). Everything below is safe to start from a fresh checkout of `main`.
+
+## In progress: the feed reader (started 9 Dec)
+
+KO approved the plan in [`docs/feeds.md`](feeds.md); it is the spec. Build it in this order and tick each step here as it lands, so whoever picks this up (Claude or Gemini in Antigravity) knows where it stopped:
+
+- [x] `feedsmith` added; `feeds` list typed in `src/lib/config.ts` and filled in `chota.config.example.ts` (real list goes in KO's `chota.config.ts`)
+- [x] `src/lib/server/feeds/schema.ts` + a separate `data/feeds.db` (migrations in `drizzle-feeds/`, run on open)
+- [x] shared `makeLock()` (from `browser-lock.ts`) and `withFeeds()`
+- [x] `src/lib/server/feeds/{parse,sync}.ts` + job `feed-refresh` (hourly), with fixture tests
+- [x] `src/lib/server/feeds/judge.ts` + `decisions/feed-pick.json` + job `feed-judge` (:10 past), with `decide` mocked in tests
+- [x] agent tool `news` (`agent/tools/news.ts`, registered in `agent/index.ts`)
+- [x] Gemini review of the diff, then `/ko-review`, then a local run against the real feeds (all findings fixed; 23 of 24 real feeds fetched, Jev judged 40 in 9 s)
+- [ ] KO's real feed list in `chota.config.ts > feeds` (the 24 checked feeds are in `docs/feeds.md` § Sources), then commit, deploy, and watch the first `feed-refresh` and `feed-judge` runs in `/admin/jobs`
+- [ ] `tools/wikipedia.ts` (daily featured content), after the reader works
+
+Fetch and judge stay two jobs on purpose: KO wants to iterate on judging without touching fetching. Reference code: `~/code/jaldi/jaldi-agent/src/feeds/feeds.ts`. Nothing is committed until KO asks.
+
+Also on 9 Dec: `uv` is installed on the Pi (`~/.local/bin`, login shells only). kotools has an uncommitted `[commands] only` allowlist (in `~/code/kotools`) for the Pi's read-only `ko` commands; installing `ko` on the Pi and a `ko` agent tool come after the feed reader.
 
 ## The box, 7 Dec
 
@@ -25,7 +43,6 @@ Pick from these; each is self-contained. Discuss anything design-shaped with KO 
 ## Waiting on KO
 
 - TV app decisions in `cast/docs/tv-app.md` § Open decisions.
-- Feed river plan (`docs/feeds.md`): OK to build.
 - R2 backup bucket, then the four `BACKUP_S3_*` lines in the Pi's `.env`.
 - `walkMins` on each kid's school trip in `chota.config.ts`; a kid's column shows no leave time until it is set.
 - `music` block in `chota.config.ts`; `/api/health` shows `music: null` until then.

@@ -12,10 +12,11 @@ value import that leaks is a build error.
 - `channels/` — the chat channel layer: router (`index.ts`: gate, per-thread queue, history, agent run) + one adapter per app (`telegram.ts`, WhatsApp next). See docs/agent.md §Channels.
 - `telegram/` — the Telegram rich-message reply streamer (`stream.ts`).
 - `db/` — Drizzle schema + better-sqlite3 client (`data/home.db`).
+- `feeds/` — the feed reader: fetch, Jev judge and the `news` query, in its own `data/feeds.db`. See docs/feeds.md.
 
 Loose files: `config.ts` (loads the gitignored `chota.config.ts`), `chores.ts`,
 `people.ts`, `quotes.ts`, `puzzles.ts`, `auth.ts` (better-auth), `log.ts`,
-`browser-lock.ts` (the process-wide agent-browser mutex shared by the print
+`lock.ts` (`makeLock()`, a process-wide promise-chain mutex), `browser-lock.ts` (the process-wide agent-browser mutex shared by the print
 screenshots and the Sentral SAML login), and
 `scheduler.ts` (the `defineJob` wrapper that `jobs/` self-register through).
 

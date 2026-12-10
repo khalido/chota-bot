@@ -112,6 +112,20 @@ export interface WeatherThresholds {
 	rainSoonMins: number;
 }
 
+/** What a feed is about: the agent's `news` tool and the prints pick by it. */
+export const FEED_TOPICS = ['ai', 'tech', 'pakistan', 'science', 'kids', 'other'] as const;
+export type FeedTopic = (typeof FEED_TOPICS)[number];
+
+/** One RSS, Atom or JSON feed for the feed reader (docs/feeds.md). */
+export interface Feed {
+	url: string;
+	topic: FeedTopic;
+	/** Who it's for: KO's brief, the kids' prints, or everyone. Default 'family'. */
+	for?: 'ko' | 'kids' | 'family';
+	/** The licence forbids rewording it (The Conversation is CC BY-ND): show it as sent, with credit. */
+	noRewrite?: boolean;
+}
+
 export interface ChotaConfig {
 	/** Google-account emails allowed into /admin and the gated APIs (the agent
 	 *  chat endpoint, admin log tail, sentral cache, …). Anyone else — signed
@@ -127,6 +141,8 @@ export interface ChotaConfig {
 	 *  every Wednesday. One line per week, taken in turn, so the same note
 	 *  reads fresh each week; put a joke in some of the lines. */
 	printNotes?: PrintNote[];
+	/** Feeds the reader pulls hourly (docs/feeds.md). Omit for none. */
+	feeds?: Feed[];
 	/** Family location for weather + sunrise/sunset.
 	 *  weather: optional thresholds for the headline rules engine.
 	 *  Sydney defaults are used when omitted. */

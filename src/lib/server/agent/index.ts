@@ -36,6 +36,7 @@ import { calcTool } from './tools/calc';
 import { bookTool } from './tools/books';
 import { titleInfoTool, watchIdeasTool } from './tools/tmdb';
 import { volleyballTool } from './tools/volleyball';
+import { newsTool } from './tools/news';
 import { webFetchTool, webSearchTool } from './tools/web';
 import { musicControlTool, musicNowTool, musicPlayTool } from './tools/spotify';
 import { announceTool } from './tools/speech';
@@ -122,6 +123,7 @@ export const chotaAgent = new ToolLoopAgent({
 		watch_ideas: watchIdeasTool,
 		book: bookTool,
 		volleyball: volleyballTool,
+		news: newsTool,
 		save: saveTool,
 		saved: savedTool,
 		music_now: musicNowTool,

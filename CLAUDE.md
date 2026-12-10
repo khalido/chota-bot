@@ -69,6 +69,7 @@ src/
     jobs/                # croner-scheduled jobs (auto-discovered; one file = one job)
     agent/               # ToolLoopAgent + prompts.ts + per-tool agent wrappers
     channels/            # chat channels: router (queue, history, agent run) + telegram adapter
+    feeds/               # the feed reader: fetch, Jev judge, news query; its own data/feeds.db (docs/feeds.md)
     telegram/            # Telegram rich-message reply streamer
     db/                  # Drizzle schema + client
     auth.ts              # better-auth config
@@ -79,6 +80,7 @@ src/
 
 devices/                 # code for hardware around the house
   pico-display/          # Pimoroni Pico Display 2.0" + Pico W (MicroPython apps, own CLAUDE.md)
+drizzle-feeds/           # data/feeds.db's migrations, run when the app opens it
 cast/                    # Cast TV receiver at cast.khalido.dev: own package and deploy (cast/README.md)
 deploy/                  # production deploy: deploy.sh + chota.service
 scripts/                 # ad-hoc / exploratory (printer-test, *-explore)
@@ -109,6 +111,7 @@ docs/                    # plan, deploy, printers, jobs, logging, agent, tools, 
 - [`docs/printers.md`](docs/printers.md) — thermal printer primer + per-printer USB/driver notes.
 - [`docs/tools.md`](docs/tools.md) — tool roadmap (built + planned + API keys checklist).
 - [`docs/weather.md`](docs/weather.md) — weather headline rules + the folded-in beach/surf report.
+- [`docs/feeds.md`](docs/feeds.md) — the feed reader: AI/tech blogs, HN, Pakistan, science and kids' feeds pulled hourly, a year kept, Jev picks; the agent's `news` tool.
 - [`docs/memory.md`](docs/memory.md) — family memory design: the markdown home folder (soul, memory, project folders), its tools and git sync. Not built yet.
 - [`docs/agent.md`](docs/agent.md) — how the ToolLoopAgent is wired (shipped; live at `/admin/agent` + Telegram).
 - [`docs/telegram.md`](docs/telegram.md) — Telegram bot: chat + streaming + on-demand prints shipped (June 2026); voice still ahead.
