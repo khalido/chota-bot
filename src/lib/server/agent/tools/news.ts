@@ -37,8 +37,7 @@ export const newsTool = tool({
 				source: i.source,
 				date: sydneyDateShort(i.published),
 				link: i.link,
-				// A no-rewrite item is quoted as sent, so it never carries a digest, even a merged copy's.
-				...(i.digest && !i.noRewrite ? { digest: i.digest } : { summary: i.summary.slice(0, 300) }),
+				...(i.digest ? { digest: i.digest } : { summary: i.summary.slice(0, 300) }),
 				...(i.tags.length ? { tags: i.tags } : {}),
 				...(i.worth !== null ? { worth: Math.round(i.worth * 100) / 100 } : {}),
 				...(i.discussion ? { discussion: i.discussion } : {}),

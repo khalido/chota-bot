@@ -84,7 +84,9 @@ export function gatherThread(minComments: number): Recipe['gather'] {
 		parts.push(
 			`Hacker News comments (${t.comments} comments, ${t.points} points), top first:\n${cut(t.thread, THREAD_CHARS)}`
 		);
-		return { text: parts.join('\n\n'), article: t.url ? article : undefined };
+		// A stub isn't the article, so it isn't kept as the entry's body either.
+		const read = t.url && article.length >= MIN_ARTICLE_CHARS;
+		return { text: parts.join('\n\n'), article: read ? article : undefined };
 	};
 }
 
@@ -131,6 +133,8 @@ export interface DigestRun {
 	skipped: number;
 	failed: number;
 	gaveUp: number;
+	/** Recipes that failed three times with nothing made: the job alerts on these. */
+	down: string[];
 }
 
 /** Recent judged entries with no digest yet, newest first, each with the first recipe that takes it. */
@@ -204,7 +208,9 @@ export function digestQueue(
  * Make up to `limit` digests. A page with nothing to read is marked skipped
  * and never retried. Failures are charged like the judge's: only when others
  * with the same recipe in the run worked, so an outage of the model, HN or
- * Exa (which only some recipes need) can't use up the newest entries.
+ * Exa (which only some recipes need) can't use up the newest entries. A skip
+ * never reached the model, so it doesn't count as working. A recipe that fails
+ * three times with nothing made is left for the next run; the others go on.
  */
 export async function digestEntries(
 	db: FeedsDb,
@@ -224,13 +230,15 @@ export async function digestEntries(
 	} = {}
 ): Promise<DigestRun> {
 	const started = Date.now();
-	const run: DigestRun = { made: 0, skipped: 0, failed: 0, gaveUp: 0 };
+	const run: DigestRun = { made: 0, skipped: 0, failed: 0, gaveUp: 0, down: [] };
 	const failed: { id: number; tries: number; recipe: string }[] = [];
 	const worked = new Set<string>();
-	let inARow = 0;
-	for (const { c, recipe } of digestQueue(db, recipes, now()).slice(0, limit)) {
+	const isDown = (name: string) =>
+		!worked.has(name) && failed.filter((f) => f.recipe === name).length >= OUTAGE_AFTER;
+	for (const { c, recipe } of digestQueue(db, recipes, now())) {
+		if (run.made + run.skipped + run.failed >= limit) break;
 		if (Date.now() - started > budgetMs) break;
-		if (run.made + run.skipped === 0 && inARow >= OUTAGE_AFTER) break;
+		if (isDown(recipe.name)) continue;
 		try {
 			const body =
 				db.select({ body: feedEntry.body }).from(feedEntry).where(eq(feedEntry.id, c.id)).get()
@@ -242,8 +250,6 @@ export async function digestEntries(
 					.where(eq(feedEntry.id, c.id))
 					.run();
 				run.skipped++;
-				worked.add(recipe.name);
-				inARow = 0;
 				continue;
 			}
 			const out = await writer(recipe.prompt, got.text, recipe.model);
@@ -264,12 +270,10 @@ export async function digestEntries(
 				.run();
 			run.made++;
 			worked.add(recipe.name);
-			inARow = 0;
 		} catch (err) {
 			logErr('feeds', `digest: ${recipe.name} entry ${c.id} (${c.title.slice(0, 60)}) failed`, err);
 			failed.push({ id: c.id, tries: c.digestTries + 1, recipe: recipe.name });
 			run.failed++;
-			inARow++;
 		}
 	}
 	for (const { id, tries, recipe } of failed) {
@@ -277,5 +281,6 @@ export async function digestEntries(
 		db.update(feedEntry).set({ digestTries: tries }).where(eq(feedEntry.id, id)).run();
 		if (tries >= MAX_TRIES) run.gaveUp++;
 	}
+	run.down = recipes.map((r) => r.name).filter(isDown);
 	return run;
 }

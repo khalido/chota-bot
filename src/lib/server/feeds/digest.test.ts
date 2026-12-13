@@ -114,7 +114,7 @@ describe('digestEntries', () => {
 	it('stores the digest and who wrote it', async () => {
 		const db = seed([{}]);
 		const run = await digestEntries(db, [all], { writer, now: () => NOW });
-		expect(run).toEqual({ made: 1, skipped: 0, failed: 0, gaveUp: 0 });
+		expect(run).toEqual({ made: 1, skipped: 0, failed: 0, gaveUp: 0, down: [] });
 		expect(db.select().from(feedEntry).get()).toMatchObject({
 			digest: 'digest of Story 0',
 			digestBy: 'all · m1'
@@ -189,6 +189,32 @@ describe('digestEntries', () => {
 			.find((r) => r.title === 'thread');
 		expect(thread?.digestTries).toBe(0);
 	});
+
+	it('leaves a recipe that is down and goes on with the others, up to the limit', async () => {
+		const db = seed([...Array(5).fill({ title: 'thread' }), {}, {}, {}]);
+		const gather = vi.fn(async () => {
+			throw new Error('HN: HTTP 503');
+		});
+		const hn: Recipe = { ...all, name: 'hn', take: (c) => c.title === 'thread', gather };
+		const run = await digestEntries(db, [hn, all], { writer, now: () => NOW, limit: 5 });
+		expect(gather).toHaveBeenCalledTimes(3);
+		expect(run).toMatchObject({ made: 2, failed: 3, down: ['hn'] });
+	});
+
+	it('does not take a skip as proof the model is up', async () => {
+		const db = seed([{ title: 'stub' }, { title: 'fine' }]);
+		const some: Recipe = {
+			...all,
+			gather: async (c) => (c.title === 'stub' ? { skip: 'too little text' } : { text: 'x' })
+		};
+		const down: Write = async () => {
+			throw new Error('503');
+		};
+		const run = await digestEntries(db, [some], { writer: down, now: () => NOW });
+		expect(run).toMatchObject({ made: 0, skipped: 1, failed: 1 });
+		const rows = db.select().from(feedEntry).all();
+		expect(rows.find((r) => r.title === 'fine')?.digestTries).toBe(0);
+	});
 });
 
 const cand = {
@@ -247,10 +273,11 @@ describe('gatherThread', () => {
 	it('goes on the comments alone when the article is blocked', async () => {
 		const f = fetchers({
 			hnThread: vi.fn(async () => thread),
-			fetchArticle: vi.fn(async () => '')
+			fetchArticle: vi.fn(async () => 'Subscribe to read on.')
 		});
 		const got = await gatherThread(80)(cand, null, f);
 		expect('text' in got && got.text).toContain("couldn't be read");
+		expect(got).toMatchObject({ article: undefined });
 	});
 
 	it('sends no empty article for an Ask HN with no text', async () => {

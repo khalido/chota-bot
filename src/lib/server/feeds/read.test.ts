@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { openFeedsDb } from './db.ts';
 import { findNews } from './read.ts';
@@ -51,6 +52,26 @@ describe('findNews', () => {
 	it('keeps the digest when the copy that has it is not the one listed', () => {
 		const top = findNews(seed(), {}, NOW)[0];
 		expect(top).toMatchObject({ title: 'Goals for 2026 (HN)', digest: 'Karpathy sets goals.' });
+	});
+
+	it("prefers the HN copy's digest, which has the thread's view too", () => {
+		const db = seed();
+		db.update(feedEntry)
+			.set({
+				digest: 'Goals, and HN doubts them.',
+				discussionUrl: 'https://hn.example/1',
+				pickP: 0.2
+			})
+			.where(eq(feedEntry.guid, 'h1'))
+			.run();
+		const item = findNews(db, {}, NOW).find((i) => i.title === 'Goals for 2026');
+		expect(item?.digest).toBe('Goals, and HN doubts them.');
+	});
+
+	it('drops the digest when either copy is no-rewrite', () => {
+		const db = seed();
+		db.update(feed).set({ noRewrite: true }).where(eq(feed.title, 'HN')).run();
+		expect(findNews(db, {}, NOW)[0]).toMatchObject({ noRewrite: true, digest: null });
 	});
 
 	it('filters by topic, tag and words, including the blog name, and reaches back by days', () => {

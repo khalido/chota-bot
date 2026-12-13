@@ -21,7 +21,7 @@ import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, or, sql, type SQL } from 'drizzle-orm';
 import { generateText, Output } from 'ai';
-import { exa } from '#lib/server/exa.ts';
+import { readPage } from '#lib/server/exa.ts';
 import { getPost, linkedPostId } from '#lib/server/tools/x.ts';
 import { z } from 'zod';
 import { db } from '#lib/server/db/index.ts';
@@ -81,9 +81,8 @@ export function visibleTo(asker: Pick<Asker, 'sender' | 'isDM'> | undefined): SQ
 export const scopeFor = (asker: Pick<Asker, 'isDM'>) => (asker.isDM ? 'private' : 'family');
 
 async function fetchPage(url: string): Promise<{ title: string; text: string }> {
-	const r = await exa().getContents([url], { text: { maxCharacters: KEEP_CHARS } });
-	const page = r.results[0];
-	if (!page?.text) throw new Error(`no text for ${url}`);
+	const page = await readPage(url, KEEP_CHARS);
+	if (!page.text) throw new Error(`no readable text at ${url} (blocked, or a bot check)`);
 	return { title: page.title ?? url, text: page.text };
 }
 

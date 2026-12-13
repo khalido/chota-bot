@@ -15,7 +15,8 @@ KO approved the plan in [`docs/feeds.md`](feeds.md); it is the spec. Build it in
 - [x] Gemini review of the diff, then `/ko-review`, then a local run against the real feeds (all findings fixed; 23 of 24 real feeds fetched, Jev judged 40 in 9 s)
 - [x] KO's 24 feeds in `chota.config.ts`; deployed `f2ea2ef` on 10 Dec. First runs: 588 entries from 24 feeds in 6 s, Jev judged 150 in 37 s
 - [x] Digests (`feeds/digest.ts`, `feeds/web.ts` for HN and Exa, job `feed-digest` at :20, recipes in the job file): built and tried on a copy of the box's data. HN feed switched to `best?comments=80` in both configs
-- [ ] Commit, copy `chota.config.ts` to the box, deploy, watch the first `feed-digest` run
+- [x] Deployed `233edec` on 10 Dec. First `feed-digest` run: 20 made (7 hn, 10 kids, 3 brief), 0 failed, 32 s. By 13 Dec: 183 made, 5 skipped, 0 failed
+- [x] 13 Dec: one Exa page reader (`exa.ts > readPage`) for saved links and digests; fixes from a Gemini review (replies capped at 3 a comment, outages handled per recipe)
 - [ ] `ko` on the Pi as an agent tool for occasional asks only (flights, polymarket, papers, yt, reddit, x, HN search), once KO has finished improving it. Frequent work stays in chota's TS
 - [ ] `tools/wikipedia.ts` (daily featured content), after the reader works
 

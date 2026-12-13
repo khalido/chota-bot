@@ -12,6 +12,8 @@ sqlite.exec(`CREATE TABLE content (
 const db = drizzle(sqlite, { schema });
 vi.mock('#lib/server/db/index.ts', () => ({ db }));
 vi.mock('#lib/server/log.ts', () => import('#lib/server/log.mock.ts'));
+const readPage = vi.fn();
+vi.mock('#lib/server/exa.ts', () => ({ readPage }));
 
 const { saveContent, searchContent, scopeFor } = await import('./content');
 const { savedTool } = await import('#lib/server/agent/tools/content.ts');
@@ -134,5 +136,18 @@ describe('saving X links', () => {
 		const asker = { sender: 'Parent1', isDM: true, channel: 't', threadId: 't', messageId: 'm' };
 		const saved = await saveContent({ url: 'https://twitter.com/someone/status/42?s=20' }, asker);
 		expect(saved.title).toBe('Saved X post');
+	});
+});
+
+describe('saving web links', () => {
+	it('refuses a page Exa has no text for (blocked, or a bot check), and saves nothing', async () => {
+		readPage.mockResolvedValueOnce({ title: 'Just a moment...', text: '' });
+		const asker = { sender: 'Parent1', isDM: true, channel: 't', threadId: 't', messageId: 'm' };
+		await expect(saveContent({ url: 'https://walled.example.com/a' }, asker)).rejects.toThrow(
+			/no readable text/
+		);
+		expect(
+			sqlite.prepare("select count(*) n from content where url like '%walled%'").get()
+		).toEqual({ n: 0 });
 	});
 });

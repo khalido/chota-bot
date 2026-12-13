@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const getContents = vi.fn();
-vi.mock('#lib/server/exa.ts', () => ({ exa: () => ({ getContents }) }));
+const readPage = vi.fn();
+vi.mock('#lib/server/exa.ts', () => ({ readPage }));
 const { fetchArticle, hnThread } = await import('./web.ts');
 
 const c = (id: number, text: string | null, children: unknown[] = []) => ({
@@ -49,6 +49,17 @@ describe('hnThread', () => {
 		expect((await hnThread('1', 2)).thread).toBe('u10: a\n  u11: b');
 	});
 
+	it('keeps three replies a comment, so one argument leaves room for the rest', async () => {
+		const replies = [c(20, null), ...[21, 22, 23, 24].map((id) => c(id, `r${id}`))];
+		hn(
+			{ id: 1, children: [c(10, 'busy', replies), c(11, 'next')] },
+			{ title: 'T', kids: [10, 11] }
+		);
+		expect((await hnThread('1')).thread).toBe(
+			'u10: busy\n  u21: r21\n  u22: r22\n  u23: r23\nu11: next'
+		);
+	});
+
 	it('reads an Ask HN post with no link', async () => {
 		hn({ id: 1, children: [] }, { title: 'Ask HN', text: 'What <i>now</i>?' });
 		expect(await hnThread('1')).toMatchObject({ url: null, text: 'What now?' });
@@ -59,25 +70,13 @@ describe('hnThread', () => {
 			'fetch',
 			vi.fn(async () => new Response('', { status: 503 }))
 		);
-		await expect(hnThread('1')).rejects.toThrow('HTTP 503');
+		await expect(hnThread('1')).rejects.toThrow(/HN.* 503/);
 	});
 });
 
 describe('fetchArticle', () => {
-	it("returns the page's text, or '' when Exa has none", async () => {
-		getContents.mockResolvedValueOnce({ results: [{ text: ' Hello ' }] });
+	it("returns the page's text", async () => {
+		readPage.mockResolvedValueOnce({ title: 'A', text: 'Hello' });
 		expect(await fetchArticle('https://a.com')).toBe('Hello');
-		getContents.mockResolvedValueOnce({ results: [], statuses: [{ status: 'error' }] });
-		expect(await fetchArticle('https://gone.com')).toBe('');
-	});
-
-	it('treats a short bot check as no text, but not an article that mentions one', async () => {
-		getContents.mockResolvedValueOnce({
-			results: [{ text: 'Just a moment... Checking your browser' }]
-		});
-		expect(await fetchArticle('https://walled.com')).toBe('');
-		const long = 'How CAPTCHA works. '.repeat(100);
-		getContents.mockResolvedValueOnce({ results: [{ text: long }] });
-		expect(await fetchArticle('https://a.com')).toBe(long.trim());
 	});
 });

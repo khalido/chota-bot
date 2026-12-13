@@ -84,15 +84,16 @@ export function findNews(db: FeedsDb, q: NewsQuery, now = new Date()): NewsItem[
 		.limit((q.limit ?? 10) * 3)
 		.all();
 	// The same story from two feeds is one item: the best-scored row leads, and
-	// a duplicate adds its discussion link, and its no-rewrite licence rule.
+	// a duplicate adds its discussion link, and its no-rewrite licence rule. Of two
+	// digests the HN one wins: it covers the article and what the thread thinks.
 	const byKey = new Map<string, NewsItem>();
 	for (const r of rows) {
 		const key = r.canonicalUrl ?? `${r.feedId}:${r.guid}`;
 		const had = byKey.get(key);
 		if (had) {
+			if (r.digest && (!had.digest || (r.discussionUrl && !had.discussion))) had.digest = r.digest;
 			had.discussion ??= r.discussionUrl;
 			had.noRewrite ||= r.noRewrite;
-			had.digest ??= r.digest;
 			continue;
 		}
 		if (byKey.size >= (q.limit ?? 10)) continue;
@@ -111,7 +112,8 @@ export function findNews(db: FeedsDb, q: NewsQuery, now = new Date()): NewsItem[
 			noRewrite: r.noRewrite
 		});
 	}
-	return [...byKey.values()];
+	// A no-rewrite item is quoted as sent, so it never carries a digest, even a merged copy's.
+	return [...byKey.values()].map((i) => (i.noRewrite ? { ...i, digest: null } : i));
 }
 
 /** Feeds and how they're doing, for the agent and /admin: entries kept, last good fetch, last error. */
