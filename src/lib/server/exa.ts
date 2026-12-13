@@ -23,8 +23,9 @@ const TIMEOUT_MS = 30_000;
 /**
  * A page's title and text, up to `maxChars`. Empty text when Exa has none
  * (blocked, gone, not a page) or got a bot check instead: that's the page, and
- * each caller decides what an empty page means. Throws when Exa itself fails
- * or takes over 30 s: exa-js sets no timeout of its own.
+ * each caller decides what an empty page means. Throws when it may work later:
+ * the site is down or busy (5xx, 429), or Exa fails or takes over 30 s (exa-js
+ * sets no timeout of its own).
  */
 export async function readPage(
 	url: string,
@@ -36,6 +37,10 @@ export async function readPage(
 	});
 	const page = r.results[0];
 	const text = page?.text?.trim() ?? '';
+	const failed = r.statuses?.[0]?.error;
+	const code = failed?.httpStatusCode ?? 0;
+	if (!text && (code >= 500 || code === 429))
+		throw new Error(`${url} is not answering: ${failed?.tag ?? code}`);
 	const walled = text.length < WALL_MAX_CHARS && WALL.test(text);
 	return { title: page?.title ?? null, text: walled ? '' : text };
 }

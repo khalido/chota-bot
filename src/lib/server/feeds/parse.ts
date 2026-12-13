@@ -61,8 +61,46 @@ function mediaImage(media: MediaLike | undefined): string | undefined {
 const enclosureImage = (enclosures: { url?: string; type?: string }[] | undefined) =>
 	enclosures?.find((e) => e.url && e.type?.startsWith('image/'))?.url;
 
+/** Hacker News, from its own search API or the hnrss.org mirror. */
+export const isHnFeed = (url: string) => /\b(hn\.algolia\.com|hnrss\.org)\//.test(url);
+
+/**
+ * HN's search API (hn.algolia.com) as feed items. It can ask for stories over
+ * a number of comments, which is what hnrss.org was for until its filtered
+ * feeds stopped answering (10 Dec 2026).
+ */
+function readHnSearch(text: string): { title: string; items: FeedItem[] } {
+	const { hits } = JSON.parse(text) as {
+		hits: {
+			objectID: string;
+			title?: string;
+			url?: string;
+			author?: string;
+			points?: number;
+			num_comments?: number;
+			created_at?: string;
+			story_text?: string;
+		}[];
+	};
+	return {
+		title: 'Hacker News',
+		items: hits.map((h) => {
+			const thread = `https://news.ycombinator.com/item?id=${h.objectID}`;
+			return {
+				id: thread,
+				link: h.url || thread,
+				title: h.title,
+				description: `${h.story_text ?? ''}<p>${h.points ?? 0} points, ${h.num_comments ?? 0} comments: ${thread}</p>`,
+				author: h.author,
+				published: parseDate(h.created_at)
+			};
+		})
+	};
+}
+
 /** A feed's title and items, whichever format it is. Throws when it's none of them. */
 export function readFeed(text: string): { title?: string; items: FeedItem[] } {
+	if (/^\s*\{/.test(text) && text.includes('"hits"')) return readHnSearch(text);
 	const parsed = parseFeed(text);
 	const items: FeedItem[] = [];
 	const push = (item: Omit<FeedItem, 'id'> & { id?: string }) => {
@@ -223,7 +261,8 @@ export function itemToRow(
 		body: bodyText ? bodyText.slice(0, BODY_CHARS) : null,
 		bodyTruncated: bodyText.length > BODY_CHARS,
 		imageUrl: item.image ?? firstImage(item.content ?? item.description) ?? null,
-		discussionUrl: hnDiscussion(item.link, item.description) ?? null
+		// Only HN's own entries: a blog post that credits HN isn't the thread.
+		discussionUrl: isHnFeed(feedUrl) ? hnDiscussion(item.link, item.description) : null
 	};
 }
 

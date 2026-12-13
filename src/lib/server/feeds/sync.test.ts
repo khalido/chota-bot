@@ -111,6 +111,40 @@ describe('parse', () => {
 		expect(
 			feedRows(hn, { id: 1, url: 'https://hnrss.org/best' }, NOW, new Date(0)).rows[0].discussionUrl
 		).toBe('https://news.ycombinator.com/item?id=123');
+		// A blog post crediting HN isn't the thread.
+		expect(
+			feedRows(hn, { id: 2, url: 'https://blog.example/feed' }, NOW, new Date(0)).rows[0]
+				.discussionUrl
+		).toBeNull();
+	});
+
+	it("reads HN's search API", () => {
+		const hits = [
+			{
+				objectID: '7',
+				title: 'A story',
+				url: 'https://a.example/x',
+				author: 'alice',
+				points: 178,
+				num_comments: 102,
+				created_at: NOW.toISOString()
+			},
+			{ objectID: '8', title: 'Ask HN: Books?', story_text: 'Which <i>ones</i>?' }
+		];
+		const url = 'https://hn.algolia.com/api/v1/search_by_date?tags=story';
+		const { title, rows } = feedRows(JSON.stringify({ hits }), { id: 1, url }, NOW, new Date(0));
+		expect(title).toBe('Hacker News');
+		expect(rows[0]).toMatchObject({
+			title: 'A story',
+			link: 'https://a.example/x',
+			publishedAt: NOW,
+			discussionUrl: 'https://news.ycombinator.com/item?id=7'
+		});
+		expect(rows[1]).toMatchObject({
+			link: 'https://news.ycombinator.com/item?id=8',
+			discussionUrl: 'https://news.ycombinator.com/item?id=8'
+		});
+		expect(rows[1].summary).toContain('Which ones?');
 	});
 });
 

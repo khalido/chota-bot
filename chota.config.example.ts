@@ -154,7 +154,11 @@ export default defineChota({
 	// topic is what it's about; `for` who it's for (default family).
 	feeds: [
 		{ url: 'https://simonwillison.net/atom/everything/', topic: 'ai', for: 'ko' },
-		{ url: 'https://hnrss.org/best?comments=80', topic: 'tech', for: 'ko' },
+		{
+			url: 'https://hn.algolia.com/api/v1/search_by_date?tags=story&numericFilters=num_comments%3E80,points%3E100&hitsPerPage=50',
+			topic: 'tech',
+			for: 'ko'
+		},
 		{ url: 'https://www.dawn.com/feeds/pakistan/', topic: 'pakistan', for: 'ko' },
 		{ url: 'https://www.quantamagazine.org/feed/', topic: 'science' },
 		{ url: 'https://www.snexplores.org/feed', topic: 'kids', for: 'kids' },

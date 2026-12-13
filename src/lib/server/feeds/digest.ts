@@ -22,7 +22,7 @@ const BUDGET_MS = 6 * 60_000;
 /** Below this, a fetched page is a stub or a wall: nothing to summarise. */
 export const MIN_ARTICLE_CHARS = 400;
 /** A feed body this long is the whole post: no fetch needed. */
-const FULL_BODY_CHARS = 1_500;
+export const FULL_BODY_CHARS = 1_500;
 const ARTICLE_CHARS = 20_000;
 const THREAD_CHARS = 16_000;
 
@@ -64,7 +64,7 @@ export interface Recipe {
 const cut = (text: string, max: number) => (text.length <= max ? text : `${text.slice(0, max)}…`);
 const source = (c: Candidate) => c.feedTitle ?? new URL(c.feedUrl).hostname;
 
-/** The article and the HN thread; skipped below `minComments`. */
+/** The article and the HN thread; skipped below `minComments`, or when the article can't be read. */
 export function gatherThread(minComments: number): Recipe['gather'] {
 	return async (c, _body, f) => {
 		const id = c.discussionUrl?.match(/id=(\d+)/)?.[1];
@@ -72,21 +72,15 @@ export function gatherThread(minComments: number): Recipe['gather'] {
 		const t = await f.hnThread(id);
 		if (t.comments < minComments) return { skip: `${t.comments} comments` };
 		const article = t.url ? await f.fetchArticle(t.url) : t.text;
+		// From the comments alone the model guesses at the facts (KO, 13 Dec): no article, no digest.
+		if (t.url && article.length < MIN_ARTICLE_CHARS) return { skip: 'article unreadable' };
 		const parts = [`Title: ${t.title}`];
-		if (!t.url) {
-			if (article) parts.push(`Post:\n${cut(article, ARTICLE_CHARS)}`);
-		} else
-			parts.push(
-				article.length >= MIN_ARTICLE_CHARS
-					? `Article (${t.url}):\n${cut(article, ARTICLE_CHARS)}`
-					: `The article (${t.url}) couldn't be read; go by the title and the comments.`
-			);
+		if (article)
+			parts.push(`${t.url ? `Article (${t.url})` : 'Post'}:\n${cut(article, ARTICLE_CHARS)}`);
 		parts.push(
 			`Hacker News comments (${t.comments} comments, ${t.points} points), top first:\n${cut(t.thread, THREAD_CHARS)}`
 		);
-		// A stub isn't the article, so it isn't kept as the entry's body either.
-		const read = t.url && article.length >= MIN_ARTICLE_CHARS;
-		return { text: parts.join('\n\n'), article: read ? article : undefined };
+		return { text: parts.join('\n\n'), article: t.url ? article : undefined };
 	};
 }
 

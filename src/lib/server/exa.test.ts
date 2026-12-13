@@ -20,8 +20,19 @@ describe('readPage', () => {
 	});
 
 	it('gives empty text when Exa has none', async () => {
-		getContents.mockResolvedValueOnce({ results: [], statuses: [{ status: 'error' }] });
+		getContents.mockResolvedValueOnce({
+			results: [],
+			statuses: [{ status: 'error', error: { httpStatusCode: 404, tag: 'CRAWL_NOT_FOUND' } }]
+		});
 		expect(await readPage('https://gone.com', 100)).toEqual({ title: null, text: '' });
+	});
+
+	it('throws when the site is only down for now, so the caller can retry', async () => {
+		getContents.mockResolvedValueOnce({
+			results: [],
+			statuses: [{ status: 'error', error: { httpStatusCode: 503, tag: 'CRAWL_HTTP_503' } }]
+		});
+		await expect(readPage('https://down.com', 100)).rejects.toThrow(/CRAWL_HTTP_503/);
 	});
 
 	it('treats a short bot check as no text, but not an article that mentions one', async () => {

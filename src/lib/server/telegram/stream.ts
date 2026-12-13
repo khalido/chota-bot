@@ -54,6 +54,7 @@ const TOOL_STATUS: Record<string, string> = {
 	web_search: 'Searching the web',
 	web_fetch: 'Reading the page',
 	volleyball: 'Checking the volleyball',
+	news: 'Looking through the feeds',
 	music_now: "Checking what's playing",
 	music_control: 'Changing the music',
 	music_play: 'Putting it on',

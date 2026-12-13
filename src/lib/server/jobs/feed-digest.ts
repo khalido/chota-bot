@@ -10,10 +10,11 @@ import {
 	type Recipe
 } from '#lib/server/feeds/digest.ts';
 import { withFeeds } from '#lib/server/feeds/lock.ts';
+import { isHnFeed } from '#lib/server/feeds/parse.ts';
 import { defineJob } from '#lib/server/scheduler.ts';
 import { getConfig } from '#lib/server/config.ts';
 
-const isHn = (c: Candidate) => c.feedUrl.includes('hnrss.org');
+const isHn = (c: Candidate) => isHnFeed(c.feedUrl);
 // Thinking off (feeds/digest.ts): kept to length and plain where asked, 10 Dec trial.
 const HAIKU = 'anthropic/claude-haiku-5.5';
 
@@ -72,9 +73,9 @@ defineJob(
 			const run = await digestEntries(feedsDb(), RECIPES);
 			if (run.made + run.skipped + run.failed === 0) return;
 			const summary = `${run.made} made, ${run.skipped} skipped, ${run.failed} failed${run.gaveUp ? ` (${run.gaveUp} given up)` : ''}`;
-			// One recipe down alerts even when the others worked; what they made is already stored.
+			// A recipe that's down alerts even when the others worked; what they made is already
+			// stored. One entry failing on its own doesn't: it's in the summary, and retried.
 			if (run.down.length) throw new Error(`${run.down.join(', ')} down: ${summary}`);
-			if (run.made === 0 && run.failed > 0) throw new Error(summary);
 			return summary;
 		}),
 	{ recordIdle: false, alertAfter: 3 }

@@ -270,14 +270,12 @@ describe('gatherThread', () => {
 		expect(await gatherThread(80)(cand, null, f)).toEqual({ skip: '30 comments' });
 	});
 
-	it('goes on the comments alone when the article is blocked', async () => {
+	it('skips a thread with an unreadable article, rather than guess from the comments', async () => {
 		const f = fetchers({
 			hnThread: vi.fn(async () => thread),
 			fetchArticle: vi.fn(async () => 'Subscribe to read on.')
 		});
-		const got = await gatherThread(80)(cand, null, f);
-		expect('text' in got && got.text).toContain("couldn't be read");
-		expect(got).toMatchObject({ article: undefined });
+		expect(await gatherThread(80)(cand, null, f)).toEqual({ skip: 'article unreadable' });
 	});
 
 	it('sends no empty article for an Ask HN with no text', async () => {

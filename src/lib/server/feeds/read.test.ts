@@ -1,10 +1,11 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { openFeedsDb } from './db.ts';
-import { findNews } from './read.ts';
+import { findNews, openEntry } from './read.ts';
 import { feed, feedEntry } from './schema.ts';
 
 const NOW = new Date('2026-12-09T08:00:00Z');
+const HN = 'https://news.ycombinator.com/item?id=42';
 const ago = (days: number) => new Date(NOW.getTime() - days * 86_400_000);
 
 function seed() {
@@ -68,6 +69,22 @@ describe('findNews', () => {
 		expect(item?.digest).toBe('Goals, and HN doubts them.');
 	});
 
+	it('finds words that are only in the digest', () => {
+		expect(findNews(seed(), { query: 'sets' }, NOW).map((i) => i.title)).toEqual([
+			'Goals for 2026'
+		]);
+	});
+
+	it("keeps the other copy's licence when the words match only one of them", () => {
+		const db = seed();
+		db.update(feed).set({ noRewrite: true }).where(eq(feed.title, 'HN')).run();
+		expect(findNews(db, { query: 'sets' }, NOW)[0]).toMatchObject({
+			title: 'Goals for 2026',
+			noRewrite: true,
+			digest: null
+		});
+	});
+
 	it('drops the digest when either copy is no-rewrite', () => {
 		const db = seed();
 		db.update(feed).set({ noRewrite: true }).where(eq(feed.title, 'HN')).run();
@@ -82,6 +99,44 @@ describe('findNews', () => {
 			'Goals for 2026',
 			'Old goals post'
 		]);
+	});
+});
+
+describe('openEntry', () => {
+	it("opens by link, tracking and all, with the longest copy's text and the HN thread", () => {
+		const db = seed();
+		db.update(feedEntry)
+			.set({ body: 'The whole post, as fetched for HN.', discussionUrl: HN, digest: 'HN view.' })
+			.where(eq(feedEntry.guid, 'h1'))
+			.run();
+		const whole = {
+			text: 'The whole post, as fetched for HN.',
+			discussion: HN,
+			digest: 'HN view.'
+		};
+		expect(openEntry(db, 'https://www.k.example/goals/?utm_source=x')).toMatchObject(whole);
+		expect(openEntry(db, HN)).toMatchObject(whole);
+	});
+
+	it('opens by words of the title, the newest match', () => {
+		expect(openEntry(seed(), '"Old goals"')).toMatchObject({ text: 'Goals from last year.' });
+	});
+
+	it('falls back to the summary, marked as cut, and to null', () => {
+		const db = seed();
+		db.update(feedEntry).set({ summary: 'A teaser.' }).where(eq(feedEntry.guid, 'h3')).run();
+		expect(openEntry(db, 'Unjudged')).toMatchObject({ text: 'A teaser.', truncated: true });
+		expect(openEntry(db, 'https://nowhere.example/x')).toBeNull();
+		expect(openEntry(db, ' ')).toBeNull();
+	});
+
+	it('keeps the no-rewrite rule and drops the digest', () => {
+		const db = seed();
+		db.update(feed).set({ noRewrite: true }).where(eq(feed.title, 'HN')).run();
+		expect(openEntry(db, 'https://k.example/goals')).toMatchObject({
+			noRewrite: true,
+			digest: null
+		});
 	});
 });
 

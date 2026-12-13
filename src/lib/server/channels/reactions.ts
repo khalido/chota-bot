@@ -25,6 +25,7 @@ const TOOL_EMOJI: Record<string, string> = {
 	watch_ideas: '🍿',
 	book: '📚',
 	volleyball: '🏐',
+	news: '📰',
 	save: '💾',
 	music_now: '🎵',
 	music_control: '🎛️',

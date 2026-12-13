@@ -17,6 +17,8 @@ KO approved the plan in [`docs/feeds.md`](feeds.md); it is the spec. Build it in
 - [x] Digests (`feeds/digest.ts`, `feeds/web.ts` for HN and Exa, job `feed-digest` at :20, recipes in the job file): built and tried on a copy of the box's data. HN feed switched to `best?comments=80` in both configs
 - [x] Deployed `233edec` on 10 Dec. First `feed-digest` run: 20 made (7 hn, 10 kids, 3 brief), 0 failed, 32 s. By 13 Dec: 183 made, 5 skipped, 0 failed
 - [x] 13 Dec: one Exa page reader (`exa.ts > readPage`) for saved links and digests; fixes from a Gemini review (replies capped at 3 a comment, outages handled per recipe)
+- [x] 13 Dec: an HN story whose article can't be read gets no digest; `news` opens a stored article ("tell me more about the second one"); HN comes from its own search API, since hnrss.org's filtered feeds stopped answering on 10 Dec
+- [ ] KO's next two picks, in order: the weekly kids' science A4, then KO's A4 morning brief. Plan in `docs/feeds.md` § Next
 - [ ] `ko` on the Pi as an agent tool for occasional asks only (flights, polymarket, papers, yt, reddit, x, HN search), once KO has finished improving it. Frequent work stays in chota's TS
 - [ ] `tools/wikipedia.ts` (daily featured content), after the reader works
 
