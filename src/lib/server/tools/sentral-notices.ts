@@ -1,7 +1,8 @@
 /**
  * The school's Daily Notices from the Sentral portal: short school news
  * ("Art Club - back next week", "Room change: Tuesday"), each tagged with the
- * years it's for. Shown on the TV's ticker, filtered to each kid's year.
+ * years it's for. Shown on the TV's ticker, filtered to each kid's year; the
+ * few worth a line also go on the printed sheets (`school-news.ts`).
  *
  * `refreshSentralNotices` fetches the recent notices with any kid's cookie
  * and saves them to `data/sentral/notices.json`; `getSentralNotices` only
@@ -11,12 +12,16 @@
  * Read-only: `POST /portal/news {action: 'getDailyNoticesByRecent'}`, the call
  * the portal's own notices page makes (docs/tools.md § Sentral). The `news` and
  * `feed` controllers also have calls that mark things read: never call those.
- * Headers are school-written text: show them, never follow links in them.
+ * Notices are school-written text: show the header, never follow links. The
+ * body can list students by name, so it stays in the saved file.
  */
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { log } from '#lib/server/log.ts';
-import { sydneyYMD } from '#lib/time.ts';
+import { htmlToText } from '#lib/server/feeds/parse.ts';
+import { log, logErr } from '#lib/server/log.ts';
+import { sydneyHHMM, sydneyYMD, ymdAddDays, ymdNextWeekday } from '#lib/time.ts';
+import { cleanHeadline } from './headline.ts';
+import { getSchoolWeek } from './schoolterms.ts';
 import { withAnySentralCookie } from './sentral.ts';
 
 export interface SentralNotice {
@@ -27,6 +32,14 @@ export interface SentralNotice {
 	days: string[];
 	/** School years it's for; empty means all years. */
 	years: number[];
+	/** The body as plain text; often empty. */
+	text?: string;
+	/** Who posted it. */
+	sender?: string;
+	/** Names of attached files, usually posters. */
+	files?: string[];
+	/** The first morning sheet that could carry it, `YYYY-MM-DD`: it prints on that one only. */
+	sheet?: string;
 }
 
 export interface SentralNotices {
@@ -36,8 +49,9 @@ export interface SentralNotices {
 
 /** How many recent notices to ask for: about a week's worth. */
 const RECENT = 40;
-/** Long enough for any real header, short enough for one ticker item. */
-const MAX_TITLE = 100;
+const MAX_TEXT = 4_000;
+/** When the morning sheets print (`jobs/morning-print.ts`): a notice first seen later waits for the next. */
+const SHEET_TIME = '06:45';
 
 const noticesPath = () => join(process.cwd(), 'data', 'sentral', 'notices.json');
 
@@ -46,6 +60,9 @@ interface RawNotice {
 	header?: string;
 	publishDate?: string;
 	years?: string[];
+	body?: string | null;
+	sender?: string | null;
+	attachments?: { file_name?: string }[] | null;
 }
 
 /** `DD/MM/YYYY` → `YYYY-MM-DD`, or null when it isn't one. */
@@ -68,8 +85,11 @@ export function parseSentralNotices(json: unknown): SentralNotice[] {
 	const byId = new Map<number, SentralNotice>();
 	for (const n of list as RawNotice[]) {
 		const day = ymd(n.publishDate);
-		const title = n.header?.replace(/\s+/g, ' ').trim().slice(0, MAX_TITLE);
-		if (typeof n.id !== 'number' || !title || !day) continue;
+		const title = cleanHeadline(n.header);
+		if (typeof n.id !== 'number' || !title || !day) {
+			log('sentral', `notices: ${n.id} has no readable id, headline or date, left out`);
+			continue;
+		}
 		const tags = (n.years ?? []).map((y) => y.trim());
 		const all = tags.length === 0 || tags.some((y) => /^all years$/i.test(y));
 		const years = all ? [] : tags.map(Number).filter((y) => Number.isInteger(y));
@@ -80,9 +100,45 @@ export function parseSentralNotices(json: unknown): SentralNotice[] {
 		const seen = byId.get(n.id);
 		if (seen) {
 			if (!seen.days.includes(day)) seen.days.push(day);
-		} else byId.set(n.id, { id: n.id, title, days: [day], years });
+			continue;
+		}
+		const text = htmlToText(n.body ?? '').slice(0, MAX_TEXT);
+		const sender = n.sender?.trim();
+		const files = (n.attachments ?? []).flatMap((a) => a.file_name ?? []);
+		byId.set(n.id, {
+			id: n.id,
+			title,
+			days: [day],
+			years,
+			...(text ? { text } : {}),
+			...(sender ? { sender } : {}),
+			...(files.length ? { files } : {})
+		});
 	}
 	return [...byId.values()].map((n) => ({ ...n, days: n.days.sort() })).sort((a, b) => a.id - b.id);
+}
+
+/**
+ * Give each notice its `sheet`, kept from the last save once set. A notice new
+ * to us goes on the next morning sheet still to print, or on its own first day
+ * if that's later. One saved before `sheet` existed counts as seen on its
+ * first day, so old notices aren't all new again.
+ */
+export function withSheets(
+	notices: SentralNotice[],
+	saved: SentralNotice[],
+	now = new Date()
+): SentralNotice[] {
+	const before = new Map(saved.map((n) => [n.id, n]));
+	const today = sydneyYMD(now);
+	const yesterday = ymdAddDays(today, -1);
+	const next = ymdNextWeekday(sydneyHHMM(now) < SHEET_TIME ? yesterday : today);
+	return notices.map((n) => {
+		const was = before.get(n.id);
+		const sheet =
+			was?.sheet ?? (was ? ymdNextWeekday(n.days[0]) : n.days[0] > next ? n.days[0] : next);
+		return { ...n, sheet };
+	});
 }
 
 /** One kid's notices published on `day`: all-years ones and their own year's, newest first. */
@@ -123,10 +179,25 @@ async function fetchNotices(baseUrl: string, cookie: string): Promise<unknown | 
 	}
 }
 
-/** Fetch the recent notices and save them. Returns how many. */
+/**
+ * Fetch the recent notices and save them. Returns how many. None at all keeps
+ * the last save, or the old notices would count as new and print again when
+ * they came back; in term time that's also a fault, so it throws.
+ */
 export async function refreshSentralNotices(now = new Date()): Promise<number> {
 	const json = await withAnySentralCookie('notices', fetchNotices);
-	const notices = parseSentralNotices(json);
+	const found = parseSentralNotices(json);
+	if (!found.length) {
+		if (await getSchoolWeek(now)) throw new Error('none came back, kept the last save');
+		log('sentral', 'notices: none came back, kept the last save');
+		return 0;
+	}
+	const saved = await getSentralNotices().catch((err) => {
+		// A write cut short. Carry on and replace it; the week's notices count as new once.
+		logErr('sentral', 'notices: the saved file is unreadable, replacing it', err);
+		return null;
+	});
+	const notices = withSheets(found, saved?.notices ?? [], now);
 	const path = noticesPath();
 	await mkdir(dirname(path), { recursive: true });
 	await writeFile(

@@ -25,19 +25,16 @@ Tools = typed TS functions in `src/lib/server/tools/<domain>.ts`. One file per d
 
 ### Planned (Phase 2)
 
-| Tool     | Purpose                                                    | Source                                                   | Keys / config               |
-| -------- | ---------------------------------------------------------- | -------------------------------------------------------- | --------------------------- |
-| `drive`  | Family Drive folder (read)                                 | `googleapis` Node SDK                                    | Same Google OAuth           |
-| `memory` | Read/write `data/memory/family.jsonl` (custom AI SDK tool) | `agent/memory-tool.ts`                                   | None                        |
-| `exa`    | Web search + content extract (for agent jobs)              | `exa-js` SDK or hosted Exa MCP                           | `EXA_API_KEY`               |
-| `energy` | Enphase solar (export, prod)                               | `@khalido/home` from npm, once published (`~/code/home`) | Enphase local gateway creds |
+| Tool     | Purpose                                                    | Source                 | Keys / config     |
+| -------- | ---------------------------------------------------------- | ---------------------- | ----------------- |
+| `drive`  | Family Drive folder (read)                                 | `googleapis` Node SDK  | Same Google OAuth |
+| `memory` | Read/write `data/memory/family.jsonl` (custom AI SDK tool) | `agent/memory-tool.ts` | None              |
 
 ### Phase 3 (voice, chat, polish)
 
-| Tool         | Purpose                         | Source                                                                         | Keys / config                  |
-| ------------ | ------------------------------- | ------------------------------------------------------------------------------ | ------------------------------ |
-| `transcribe` | Voice → text                    | AI Gateway, `google/gemini-3.5-transcribe` (built 2026-10-16, `transcribe.ts`) | AI Gateway key                 |
-| `news`       | RSS digest for dashboard ticker | `rss-parser`                                                                   | feed list in `chota.config.ts` |
+| Tool         | Purpose      | Source                                                                         | Keys / config  |
+| ------------ | ------------ | ------------------------------------------------------------------------------ | -------------- |
+| `transcribe` | Voice → text | AI Gateway, `google/gemini-3.5-transcribe` (built 2026-10-16, `transcribe.ts`) | AI Gateway key |
 
 ## Future ideas
 
@@ -103,7 +100,19 @@ Rules: GETs only, each confirmed read-only in the portal JS first. `news/markNew
 - **Refused for students (403):** `news/getBulletin/STUDENT`, `assessments/getDueHomework/<id>`. `calendar/getTodaysEvents/<date>` returns the same school-wide calendar as `getCalendar`. `calendar/getUpcomingEvents/14` returns "No calendar found".
 - One kid's cookie, written by the 08:30 refresh, was refused or redirected on every call.
 
-**Built (18 Nov 2026):** `tools/sentral-calendar.ts` saves the term's calendar to `data/sentral/calendar.json` on each `sentral-refresh` run, with whichever kid's cookie works. Each kid's year comes from their timetable codes (`kidYear` in `sentral.ts`). The TV's School cell shows the events naming that year, three weeks ahead. Events that name no year are left out until KO picks which kinds to add.
+**Built (18 Nov 2026):** `tools/sentral-calendar.ts` saves the term's calendar to `data/sentral/calendar.json` on each `sentral-refresh` run, with whichever kid's cookie works. Each kid's year comes from their timetable codes (`kidYear` in `sentral.ts`). The TV's School cell shows the events naming that year, three weeks ahead. Events that name no year stay off the TV.
+
+**School news on paper (14 Dec 2026):** `school-news.ts` puts the few notices and events worth a line on each kid's sheet, and Monday's events on Friday's family sheet. After each `sentral-refresh`, Jev answers "worth a line?" once per item (`decisions/school-news.json`: question and threshold) and the answers are kept in `data/sentral/verdicts.json`. The print only reads saved files. The rules:
+
+- An event prints the weekday before and on the day. A notice prints once, on the first morning sheet after it was posted (`sheet` in `notices.json`). Three lines a day at most, none on most days.
+- A notice that says "today" is dropped once its day has passed ("tomorrow" becomes "today" on the day), so one posted after 06:45 never reaches paper. The TV still shows it.
+- A notice that names the kid prints first whatever its score (unless it says "today" and that day has passed), marked "(names Kid1)". It matches the first name, so it can mean another child.
+- If Jev is down, events naming the kid's year still print. A notice not judged by its morning misses the paper; the TV still shows it. Two refreshes in a row with Jev down alert.
+- Only titles print or reach the TV. The saved text lists students by name, so names written like "Ana B." are taken out before it goes to Jev. A full name in a sentence isn't caught.
+
+- Every headline is checked as it's pulled (`tools/headline.ts`): tags and links out, cut at a word past 80 characters, and junk (symbols, "null", encoded data) left out and logged. A pull that finds nothing keeps the last save; in term time it counts as a failure, so two in a row alert.
+
+The calendar includes outings for small groups (a band playing at another year's ceremony); the `notes` say who an event is for, which is why Jev reads them. Next step: a one-line summary from the text.
 
 For a school news watch: the calendar is the useful feed. It needs each kid's year group (not in config yet) to drop other years' events, a "seen" set by event id, and a lead time (a camp or parent night a week or two out, an excursion a few days out). The agent then picks what to send. A newsletter is just "new newsletter: <link>" until we can read Sway.
 
@@ -124,7 +133,6 @@ Order ≈ when we'll need each. Existing keys in `.env` only need rotating if th
 - [x] `TMDB_READ_ACCESS_TOKEN` + `TMDB_API_KEY` — set; v4 read access token is what we use (Bearer)
 - [ ] `EXA_API_KEY` — exa.ai dashboard. When agent needs web search/fetch
 - [ ] **Enphase** — comes with `@khalido/home`, no port or sidecar. Its gateway refused connections on 28 Oct; sort that out in `~/code/home` first
-- [ ] `GROQ_API_KEY` — console.groq.com → free tier covers our voice volumes. Phase 3
 - [x] `TELEGRAM_BOT_TOKEN` — @BotFather. Live: boots the grammY bot at startup (see `docs/telegram.md`)
 
 **Not needed:** `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_GENAI_API_KEY` — AI Gateway proxies all of them under one key.

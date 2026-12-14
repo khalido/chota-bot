@@ -17,7 +17,12 @@ import { getConfig } from '#lib/server/config.ts';
 import { parseEventPeople } from '#lib/server/people.ts';
 import { beachSummary } from '#lib/server/tools/beach.ts';
 import { sydneyDayOfWeek, sydneyNoon, sydneyTimeRange } from '#lib/time.ts';
-import { scheduleSection, schoolBreakSection } from './school-section';
+import {
+	familySchoolSection,
+	scheduleSection,
+	schoolBreakSection,
+	schoolNewsSection
+} from './school-section';
 
 type BodyByKind =
 	| { kind: 'lines'; lines: string[] }
@@ -416,7 +421,7 @@ function tailSections(d: BriefData, isParent: boolean): (PrintSectionBody | null
  * merged TODAY (events + their own todos) plus the parents-only TODOS overview
  * of the kids' tasks further down. The SCHOOL slot holds the timetable on a
  * school day, or — during the holidays, for everyone — a countdown to school
- * coming back. The morning brief also gets a puzzle + quote (+ a did-you-know
+ * coming back; a kid's SCHOOL NEWS sits under it when there is any. The morning brief also gets a puzzle + quote (+ a did-you-know
  * fact for kids); the evening one drops that tail (`tailSections`).
  *
  * (Later, when each person has their own calendar, the events fed in here
@@ -427,12 +432,13 @@ export function recipientToSections(
 	d: BriefData,
 	schedule: SchedulePeriod[] = []
 ): PrintSection[] {
-	// The weekend "whole family" sheet: one print for everyone, no SCHOOL, no
+	// The weekend "whole family" sheet: one print for everyone, no timetables, no
 	// per-person split — every event + every open task on one page.
 	if (who === FAMILY_RECIPIENT) {
 		return numberSections([
 			weatherSection(d),
 			familyTodaySection(d),
+			familySchoolSection(d),
 			volleyballSection(d),
 			choresSection(d),
 			shoppingSection(d),
@@ -447,6 +453,7 @@ export function recipientToSections(
 		...noteSections(d, isParent),
 		weatherSection(d),
 		scheduleSection(schedule, busLine, d.schoolWeek, d.schoolUpcoming) ?? schoolBreakSection(d),
+		isParent ? null : schoolNewsSection(d, who),
 		isParent ? todaySection(d, who) : todayEventsSection(d),
 		isParent ? null : myTodosSection(d, who),
 		isParent ? null : weekendAheadSection(d, who),

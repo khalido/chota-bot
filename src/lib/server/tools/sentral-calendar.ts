@@ -2,7 +2,8 @@
  * The school's own calendar from the Sentral portal: excursions, camps,
  * assemblies, parent nights. School-wide, so `forKid` keeps only the events
  * whose title names that kid's year ("Year 9 Camp", "Yr 7 Swim Survive").
- * Events that name no year are left out for now (KO picks which kinds to add).
+ * Events that name no year stay off the TV; the printed sheets let a decision
+ * model pick from those too (`school-news.ts`).
  *
  * `refreshSentralCalendar` fetches the current term with any kid's session
  * cookie and saves it to `data/sentral/calendar.json`; `getSentralCalendar`
@@ -14,8 +15,10 @@
  */
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { htmlToText } from '#lib/server/feeds/parse.ts';
 import { log } from '#lib/server/log.ts';
 import { sydneyYMD, ymdAddDays } from '#lib/time.ts';
+import { cleanHeadline } from './headline.ts';
 import { getSchoolWeek } from './schoolterms.ts';
 import { withAnySentralCookie } from './sentral.ts';
 
@@ -27,6 +30,8 @@ export interface SentralEvent {
 	to: string;
 	/** Sydney start time `HH:MM`, or undefined for an all-day event. */
 	time?: string;
+	/** The notes as plain text. They say who an event is really for; never shown. */
+	text?: string;
 }
 
 export interface SentralCalendar {
@@ -34,8 +39,7 @@ export interface SentralCalendar {
 	events: SentralEvent[];
 }
 
-/** Titles go on the TV and paper: long enough for any real one, short enough for any layout. */
-const MAX_TITLE = 80;
+const MAX_TEXT = 4_000;
 
 const calendarPath = () => join(process.cwd(), 'data', 'sentral', 'calendar.json');
 
@@ -44,6 +48,7 @@ interface RawEvent {
 	title?: string;
 	start_time_hour?: string;
 	start_time_minute?: string;
+	notes?: string | null;
 }
 
 /**
@@ -57,7 +62,11 @@ export function parseSentralCalendar(json: unknown): SentralEvent[] {
 	const byId = new Map<number, SentralEvent>();
 	for (const [day, list] of Object.entries(days).sort(([a], [b]) => a.localeCompare(b))) {
 		for (const e of list ?? []) {
-			if (typeof e.id !== 'number' || !e.title?.trim()) continue;
+			const title = cleanHeadline(e.title);
+			if (typeof e.id !== 'number' || !title) {
+				log('sentral', `calendar: ${e.id} has no readable id or title, left out`);
+				continue;
+			}
 			const seen = byId.get(e.id);
 			if (seen) {
 				seen.to = day;
@@ -67,12 +76,14 @@ export function parseSentralCalendar(json: unknown): SentralEvent[] {
 				e.start_time_hour && e.start_time_minute
 					? `${e.start_time_hour.padStart(2, '0')}:${e.start_time_minute.padStart(2, '0')}`
 					: undefined;
+			const text = htmlToText(e.notes ?? '').slice(0, MAX_TEXT);
 			byId.set(e.id, {
 				id: e.id,
-				title: e.title.replace(/\s+/g, ' ').trim().slice(0, MAX_TITLE),
+				title,
 				from: day,
 				to: day,
-				...(time ? { time } : {})
+				...(time ? { time } : {}),
+				...(text ? { text } : {})
 			});
 		}
 	}
@@ -86,15 +97,49 @@ export function parseSentralCalendar(json: unknown): SentralEvent[] {
  */
 export function yearsNamed(title: string, thisYear = Number(sydneyYMD().slice(0, 4))): number[] {
 	const years: number[] = [];
-	const re =
-		/\b(?:years?|yr)\s*(\d{1,2})(?:\s*(?:-|–|to|&|and|,)\s*(\d{1,2}))?(?!\d)(?:\s+(20\d\d))?/gi;
-	for (const m of title.matchAll(re)) {
+	for (const m of title.matchAll(YEARS)) {
 		if (m[3] && Number(m[3]) > thisYear) continue;
-		const a = Number(m[1]);
-		const b = m[2] ? Number(m[2]) : a;
-		for (let y = Math.min(a, b); y <= Math.max(a, b); y++) if (y >= 7 && y <= 12) years.push(y);
+		let last = Number(m[1]);
+		years.push(last);
+		for (const [, joiner, n] of m[2].matchAll(MORE_YEARS)) {
+			const y = Number(n);
+			if (/^(?:-|–|to)$/i.test(joiner)) while (++last < y) years.push(last);
+			years.push((last = y));
+		}
 	}
-	return years;
+	return years.filter((y) => y >= 7 && y <= 12);
+}
+
+/** "Year 9", "Yrs 7, 8 and 9", "Y8", each with any calendar year after it. */
+const YEARS =
+	/\b(?:years?\s*|yrs?\s*|y)(\d{1,2})(?!\d)((?:\s*(?:-|–|to|&|and|,)\s*\d{1,2}(?!\d))*)(?:\s+(20\d\d))?/gi;
+const MORE_YEARS = /(-|–|to|&|and|,)\s*(\d{1,2})/gi;
+
+/** True when a title names any school year, even one `yearsNamed` leaves out ("Year 6", next year's Year 7). */
+export function namesAnyYear(title: string): boolean {
+	return title.search(YEARS) >= 0;
+}
+
+/** The words an event is about, without its school year, term or calendar year: "Year 9 Camp 2026" → camp. Other numbers stay: "Group 1" isn't "Group 2". */
+const subject = (title: string) =>
+	title
+		.replace(YEARS, ' ')
+		.toLowerCase()
+		.replace(/\bterm\s*\d\b|\b20\d\d\b/g, ' ')
+		.match(/[a-z]+|\d+/g) ?? [];
+
+/**
+ * Two entries for one thing on one day: "Year 9 Camp" and "Year 9 Camp 2026",
+ * "ZOO TRIP TENTATIVE DATE" and "Zoo Trip Term 4". They match on the same words,
+ * or on the first two or three; one shared word isn't enough ("Camp" and "Camp
+ * Information Night"), and two different start times are two events.
+ */
+export function sameEvent(a: SentralEvent, b: SentralEvent): boolean {
+	if (a.from !== b.from || (a.time && b.time && a.time !== b.time)) return false;
+	const [x, y] = [subject(a.title), subject(b.title)];
+	if (x.length && x.join(' ') === y.join(' ')) return true;
+	const n = Math.min(x.length, y.length, 3);
+	return n > 1 && x.slice(0, n).join(' ') === y.slice(0, n).join(' ');
 }
 
 /**
@@ -115,17 +160,7 @@ export function forKid(
 			e.from <= until &&
 			yearsNamed(e.title, Number(e.from.slice(0, 4))).includes(year)
 	);
-	return mine.filter(
-		(e, i) =>
-			!mine
-				.slice(0, i)
-				.some(
-					(o) =>
-						o.from === e.from &&
-						(e.title.toLowerCase().startsWith(o.title.toLowerCase()) ||
-							o.title.toLowerCase().startsWith(e.title.toLowerCase()))
-				)
-	);
+	return mine.filter((e, i) => !mine.slice(0, i).some((o) => sameEvent(o, e)));
 }
 
 /** The saved calendar, or null before the first refresh. */
@@ -157,7 +192,8 @@ async function fetchCalendar(
 /**
  * Fetch this term's calendar and save it, with any kid's cookie (one school,
  * one calendar). Returns the event
- * count, or 0 outside term time (nothing fetched).
+ * count, or 0 outside term time (nothing fetched). An empty term is a fault:
+ * it throws and the last save stays.
  */
 export async function refreshSentralCalendar(now = new Date()): Promise<number> {
 	const week = await getSchoolWeek(now);
@@ -167,6 +203,7 @@ export async function refreshSentralCalendar(now = new Date()): Promise<number> 
 		fetchCalendar(baseUrl, cookie, year, week.term)
 	);
 	const events = parseSentralCalendar(json);
+	if (!events.length) throw new Error('no events came back, kept the last save');
 	const path = calendarPath();
 	await mkdir(dirname(path), { recursive: true });
 	await writeFile(

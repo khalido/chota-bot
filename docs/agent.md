@@ -352,7 +352,7 @@ A personal bot with light use: **speed matters more than raw capability**, and p
 
 **Own fetch later:** `web_fetch` is our name over Browserbase, so it can move to our own lib or Exa's contents API (when the Gateway exposes it) without touching the prompt. Browserbase Fetch doesn't run JavaScript or log in.
 
-## Decisions — cheap judgments with `experimental_decide` (planned)
+## Decisions — cheap judgments with `experimental_decide` (built: `src/lib/server/decide.ts`)
 
 Many small calls in chota are judgments, not conversations: a typed answer to a fixed question. `experimental_decide` (in `ai` 7.0.140, experimental) asks named `boolean` / `choice` / `score` questions about a state and returns typed answers. Jev is a native decision model: about 100 ms and $0.042 per million input tokens on the Gateway. Use `gateway.decisionModel('typesafe-ai/jev')`; pin a version (`typesafe-ai/jev-1.14.0`) once thresholds are tuned against it, because `jev` floats (1.14 becomes latest around 2026-10-21). Through the Gateway, state is text and JSON only. Jev 1.14's images and `box` type need the direct TypeSafe provider and its opt-in headers — so "is this photo printable?" waits, or goes to a Gemini decision adapter.
 
@@ -369,7 +369,7 @@ Candidates, roughly in order of value:
 
 Prior art: `~/code/everx/web/src/lib/server/chat/jev.ts` (`jevEvaluate` — fails when answers are missing, logs tokens and time) and `~/code/jaldi/docs/judgments.md`. Label a handful of real examples per question before trusting one.
 
-## Photos (planned) — lessons from everx (2026-10-16)
+## Photos (reading and saving built) — lessons from everx (2026-10-16)
 
 From the everx session (`~/code/everx/docs/photos.md`, `web/src/lib/server/chat/vision.ts`), which reads equipment photos in production:
 

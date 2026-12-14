@@ -11,6 +11,7 @@ Categories: `Added` `Changed` `Fixed` `Security` `Removed` `Deprecated`.
 
 ### Added
 
+- **School news on the kids' sheets:** ceremonies, camps, sign-ups and deadlines from the school's notices and calendar print under the timetable, three lines at most and only when there's something worth it. A notice that names the kid prints whatever its score. Friday's family sheet shows Monday's school events.
 - **News from followed feeds:** chota pulls 24 feeds every hour (AI and tech blogs, Hacker News, Pakistan news, science, kids' science) and keeps a year of their text. Jev scores each entry "worth showing?" and tags it (science, space, kid-friendly, …). Ask in chat "what's new in AI", "any Pakistan news today" or "what has Karpathy written this year" for the best entries with links. One alert lists any feed down for two days.
 - **News digests:** busy Hacker News threads (80+ comments) get a two-sentence write-up: what the article says and what the thread thinks. Kids' science stories get a short, simple version, and the AI blogs a two-line summary. The `news` tool shows the digest when there is one.
 - **"Tell me more" about a news item:** chota opens the article it already stored instead of fetching the page again.

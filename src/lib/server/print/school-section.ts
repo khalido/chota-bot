@@ -9,14 +9,19 @@
  *  - `schoolBreakSection` — during the holidays, a countdown to school coming
  *    back, shown to everyone (there's no per-kid timetable then).
  *
- * Both return a `PrintSectionBody`. This file owns the *building* — the two
+ * Two more list school news (`school-news.ts`), timetable or not:
+ *  - `schoolNewsSection` — one kid's notices and events, under their SCHOOL.
+ *  - `familySchoolSection` — every kid's events on the next school day, for
+ *    Friday's whole-family sheet.
+ *
+ * All return a `PrintSectionBody`. This file owns the *building* — the two
  * renderers (`sectionsToText`, `<BriefSheet>`) stay central folds over the
  * section union.
  */
 import type { BriefData } from './brief';
 import type { PrintSectionBody } from './sections';
 import type { SchedulePeriod } from '#lib/server/tools/sentral.ts';
-import { sydneyTimeRange } from '#lib/time.ts';
+import { sydneyTimeRange, sydneyYMD } from '#lib/time.ts';
 
 /**
  * A kid's school day: the periods, the week folded into the header
@@ -67,6 +72,42 @@ export function schoolBreakSection(d: BriefData): PrintSectionBody | null {
 			? `Back at school tomorrow — ${resumesLabel}`
 			: `${days} days till school — back ${resumesLabel}`;
 	return { title: 'SCHOOL', kind: 'lines', lines: ['School holidays', countdown] };
+}
+
+/** The most school news one sheet carries. */
+const MAX_NEWS = 3;
+
+/** One kid's school notices and events worth a line. null on most days. */
+export function schoolNewsSection(d: BriefData, who: string): PrintSectionBody | null {
+	const items = d.schoolNews.find((n) => n.kid.toLowerCase() === who.toLowerCase())?.items ?? [];
+	if (!items.length) return null;
+	return {
+		title: 'SCHOOL NEWS',
+		subhead: true,
+		kind: 'events',
+		events: items.slice(0, MAX_NEWS).map((i) => ({ time: i.when, summary: i.title, people: [] })),
+		tasks: []
+	};
+}
+
+/** The kids' school events after today, each tagged with who it's for. Friday's sheet shows Monday's. */
+export function familySchoolSection(d: BriefData): PrintSectionBody | null {
+	const today = sydneyYMD(d.now);
+	const rows = new Map<string, { time: string; summary: string; people: string[] }>();
+	for (const { kid, items } of d.schoolNews)
+		for (const i of items) {
+			if (!i.date || i.date <= today) continue;
+			const row = rows.get(`${i.date} ${i.title}`);
+			if (row) row.people.push(kid);
+			else rows.set(`${i.date} ${i.title}`, { time: i.when, summary: i.title, people: [kid] });
+		}
+	if (!rows.size) return null;
+	return {
+		title: 'SCHOOL',
+		kind: 'events',
+		events: [...rows.values()].slice(0, MAX_NEWS),
+		tasks: []
+	};
 }
 
 /** "Ms Example Teacher" → "Ms E. Teacher" (keep an honorific, abbreviate the first name). */

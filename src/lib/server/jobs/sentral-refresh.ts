@@ -12,6 +12,7 @@
 import { defineJob } from '#lib/server/scheduler.ts';
 import { configuredSentralKids, refreshTimetable } from '#lib/server/tools/sentral.ts';
 import { refreshSentralCalendar } from '#lib/server/tools/sentral-calendar.ts';
+import { judgeSchoolItems } from '#lib/server/school-news.ts';
 import { refreshSentralNotices } from '#lib/server/tools/sentral-notices.ts';
 import { errorMessage } from '#lib/server/log.ts';
 
@@ -43,11 +44,18 @@ defineJob(
 		} catch (err) {
 			failed.push(`calendar: ${errorMessage(err)}`);
 		}
-		// And the daily notices, for the TV ticker.
+		// And the daily notices, for the TV ticker and the printed sheets.
 		try {
 			results.push(`notices: ${await refreshSentralNotices()}`);
 		} catch (err) {
 			failed.push(`notices: ${errorMessage(err)}`);
+		}
+		// Last, judge what's new for the printed sheets, so a slow model can't hold up the data.
+		try {
+			const { judged, failed: missed } = await judgeSchoolItems();
+			results.push(`school news: ${judged} judged${missed ? `, ${missed} failed` : ''}`);
+		} catch (err) {
+			failed.push(`school news: ${errorMessage(err)}`);
 		}
 		// Every kid is tried; any failure fails the run. Alerts on the second miss in
 		// a row — one flaky login is covered by the cached .ics.

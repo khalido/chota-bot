@@ -49,7 +49,7 @@ From a code review of the agent tools and print pipeline, plus a look at what pe
 
 - **Say when a source failed.** `gatherBrief` turns failures into empty sections, so an empty TODAY on a bad morning reads as a free day. One footer line ("calendar unavailable") when a leg failed.
 - **Missing weather prints as 0** (`weather.ts:124`) — print "--".
-- **Jobs that partly fail report ok** (handover step 3) and a missed 06:45 has no catch-up: add a 07:00 check-and-reprint, and a Telegram line on failure or canvas fallback.
+- ~~Jobs that partly fail report ok~~ fixed. A missed 06:45 raises an alert (`job-check`); no automatic reprint, see [`jobs.md`](jobs.md) § Missed runs.
 - **One-line additions that earn their space:** bins / "bring X" from the calendar, rain or sports-kit nudges (extend Sentral's "Take sports stuff!"), overdue kid tasks first.
 - **Paper length:** each sheet prints the full chores rota and shopping list. Own chores only on personal sheets is a trim to try — KO's call, since it changes a design the family likes.
 - The reviewer advises against an agent closing line (shortlist #9 above); decide before building it.

@@ -25,7 +25,7 @@ import { withTtl } from '#lib/server/cache.ts';
 import { getConfig } from '#lib/server/config.ts';
 import { log, logErr } from '#lib/server/log.ts';
 import { parseIcsDays, type IcsDay } from '#lib/server/ics.ts';
-import { sydneyYMD, sydneyYMDOffset, ymdAddDays, ymdDiffDays } from '#lib/time.ts';
+import { sydneyYMD, sydneyYMDOffset, ymdAddDays, ymdDiffDays, ymdNextWeekday } from '#lib/time.ts';
 
 const pageUrl = (year: number) => `https://education.nsw.gov.au/schooling/calendars/${year}`;
 
@@ -164,7 +164,7 @@ export async function getSchoolBreak(date: Date = new Date()): Promise<SchoolBre
 		.map((t) => t.start)
 		.filter((s) => s > block.end)
 		.sort()[0];
-	return { until: block.end, resumes: nextTerm ?? nextWeekday(ymdAddDays(block.end, 1)) };
+	return { until: block.end, resumes: nextTerm ?? ymdNextWeekday(block.end) };
 }
 
 /** Force a re-fetch of `year`, bypassing the cache. The weekly refresh job calls this. */
@@ -389,17 +389,4 @@ function devDaysFromIcs(events: IcsDay[], division: 'E' | 'W'): { start: string;
 		else runs.push({ start: e.start, end: e.end });
 	}
 	return runs;
-}
-
-// ── date helpers ─────────────────────────────────────────────────────────────
-
-/** `ymd` itself if it's already Mon–Fri, otherwise the next weekday. */
-function nextWeekday(ymd: string): string {
-	let d = ymd;
-	for (let i = 0; i < 7; i++) {
-		const dow = new Date(`${d}T00:00:00Z`).getUTCDay();
-		if (dow >= 1 && dow <= 5) return d;
-		d = ymdAddDays(d, 1);
-	}
-	return d;
 }

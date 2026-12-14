@@ -4,7 +4,7 @@ The Pi 5 counter-top box: thermal printer, a control deck of dials and a big PRI
 
 ## Status (2026-10-15)
 
-- **Running today:** the X230 (`pop-os`), headless, Node 24. The Pi 5 + Active Cooler + PSU + Pico 2 WH + panel parts are on hand (June 2026 order, received); no screens yet. Next: Phase 1 below.
+- **Running today:** the Pi 5 (`chota`), headless, on Bun, since November 2026; the X230 is retired. The parts for the panel are on hand (June 2026 order); no screens yet.
 - **v1 (decided 18 Oct 2026):** the printer, the 8" lid screen, sound out (one SB65, amp, sound card) and the face (the Pi drives it; the young library is accepted). PRINT and the volume knob go on the Pi's own pins through the `hw.py` helper. Later: e-ink, mic + TALK, deck OLEDs, needle meter, camera, radar, light strip, small buttons, and the Pico with the deck. The box is still cut for the full design. `parts.mjs` marks each part buy or later.
 - **Still to buy for v1:** the lid screen (Waveshare 8-DSI-TOUCH-A, same 194 × 119 outline as the 8" (C)) and a 300–500 mm 22-pin DSI cable, one SB Acoustics SB65WBAC25-4 + a Dayton ND65-PR passive radiator + a small 2-channel class-D amp + a 24 V 5 A brick with a DC Y-splitter, panel DC jack and 7.5 A fuse + USB sound card, the face (GlowBit 8×8 + level shifter + 24→5 V buck) + smoked acrylic, JST-XH connectors, right-angle plugs. About A$400, plus about A$370 of tools for the desk build (soldering iron, multimeter, GPIO breakout, wire; listed with links on the page's Equipment tab).
 - **Open calls:** see §Open questions at the end.

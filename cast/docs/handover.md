@@ -1,6 +1,6 @@
 # Handover — 2026-11-21
 
-KO is away a few days; nothing here needs doing before he's back. The receiver is live at `https://cast.khalido.dev` (Worker `cast`, KO's khalido.dev Cloudflare account), app FCE23D20 (published, unlisted), on the Living Room TV (Google TV Streamer, Chrome 140, `CrKey/1.56`). All of `cast/` is committed in chota-bot `main` up to 548ff69. Uncommitted: the Google TV app design docs below.
+The receiver is live at `https://cast.khalido.dev` (Worker `cast`, KO's khalido.dev Cloudflare account), app FCE23D20 (published, unlisted), on the Living Room TV (Google TV Streamer, Chrome 140, `CrKey/1.56`).
 
 Redeploy after a change: `bun run build && CLOUDFLARE_ACCOUNT_ID=<khalido.dev account> bunx wrangler deploy` from `cast/`. A receiver loaded before a deploy keeps the old code: `home cast stop "<TV>"`, then launch again.
 
@@ -24,11 +24,11 @@ Issue khalido/chota-bot#2. A Play Store app anyone can install: the same board w
 - `docs/tv-app.md`: Capacitor 8.6.2 (move to 9 when it ships), a third Vite entry `app.html` in `cast/`, a Cloudflare link service (Worker plus Durable Object), KO's personal Play account (12 testers for 14 days), 13 build slices with the closed test from slice 4 (Snake alone), a ranked list of 10 play-and-learn games in a 480×270 pixel look.
 - `docs/how-things-work.md`: about 12 machines from the Anatomy community gallery (MIT, no network, most animate on their own), each in a sandboxed frame with its author shown. First test: the flush toilet and pop-up toaster inside the slice 1 spike.
 - `docs/tv-app-mock.html`: the mock.
-- **Open decisions for KO** (`tv-app.md` § Open decisions): 1 link service, 2 space and On this day, 5 kids filter, 6 Play audience, 7 TV only, 8 name, 9 gallery machines or our own.
+- **Open decisions for KO** (`tv-app.md` § Decisions for KO): 1 link service, 2 space and On this day, 5 kids filter, 6 Play audience, 7 TV only, 8 name, 9 gallery machines or our own.
 
 ## Morning board ideas
 
-`docs/morning-ideas.md`: nine ranked ideas for the 07:00–08:30 board, mocks in `docs/morning-ideas-mock.html`. Built 3 Dec (uncommitted, receiver not deployed): leave time with walk, late and next bus; each kid's leave time; the weekly print note; a cancelled or late bus banner; the day's puzzle with its answer at leave time; a scrolling ticker of the school's Daily Notices (a field on `text`, so safe to send before a receiver deploy). New protocol fields are all optional, so chota can send them to the old receiver; deploy the receiver to show them. Still to do: Go time, sleeps-to chips, the remote (OK to tick a chore), and `walkMins` in the real `chota.config.ts`.
+`docs/morning-ideas.md`: nine ranked ideas for the 07:00–08:30 board, mocks in `docs/morning-ideas-mock.html`. Built 3 Dec: leave time with walk, late and next bus; each kid's leave time; the weekly print note; a cancelled or late bus banner; the day's puzzle with its answer at leave time; a scrolling ticker of the school's Daily Notices (a field on `text`, so safe to send before a receiver deploy). New protocol fields are all optional, so chota can send them to the old receiver; deploy the receiver to show them. Still to do: Go time, sleeps-to chips, the remote (OK to tick a chore), and `walkMins` in the real `chota.config.ts`.
 
 ## Decisions
 

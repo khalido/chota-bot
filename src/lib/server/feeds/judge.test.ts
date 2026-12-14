@@ -106,10 +106,10 @@ describe('judgeEntries', () => {
 	it('stops starting calls once the time budget is spent', async () => {
 		const db = seed(3);
 		const decide = vi.fn<Decide>(async () => {
-			await new Promise((r) => setTimeout(r, 15));
+			await new Promise((r) => setTimeout(r, 300));
 			return { probabilities: { worth: 0.5 }, model: 'jev' };
 		});
-		const run = await judgeEntries(db, { decide, budgetMs: 10 });
+		const run = await judgeEntries(db, { decide, budgetMs: 200 });
 		expect(run.judged).toBe(1);
 		expect(run.left).toBe(2);
 	});

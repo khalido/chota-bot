@@ -1,6 +1,6 @@
 # WhatsApp — chota in the family's own chats
 
-**Status: design, not built (2026-10-16).** The family uses WhatsApp, not Telegram. This puts chota in the family group and in 1-to-1 chats, alongside the existing Telegram bot ([`telegram.md`](telegram.md)), which stays as the fallback and the admin alert channel.
+**Status: built and live on the Pi** (`src/lib/server/channels/whatsapp.ts`, designed 2026-10-16). The family uses WhatsApp, not Telegram. This puts chota in the family group and in 1-to-1 chats, alongside the Telegram bot ([`telegram.md`](telegram.md)), which stays as the fallback and the admin alert channel. The design below is kept for its reasons; where it differs from the code, the code is right.
 
 ## The route: unofficial client, dedicated number
 
@@ -99,13 +99,13 @@ Why not the alternatives:
 
 - `src/lib/server/channels/whatsapp.ts`, a channel beside `channels/telegram.ts` behind the shared router (agent.md §Channels). **Printing needs a route:** in Telegram it's the `/print` command and inline buttons outside the agent (`channels/telegram.ts`), and `chotaAgent` has no print tool. WhatsApp has no buttons, so add a `print` tool to the agent (gated on an allowlisted sender, with approval for the laser) — which Telegram then gets too.
 - **Allowlist by person, not raw JID.** Baileys 7 addresses people by LID (`<n>@lid`, a hidden ID) as well as phone JID; groups mostly use LIDs. Resolve each sender to a phone number: `key.remoteJidAlt` / `key.participantAlt` first, then `sock.signalRepository.lidMapping.getPNForLID()` (OpenClaw does the same). **Fail closed** on a sender that won't resolve, and log it so the LID can be added to config.
-- **Config** in `chota.config.ts`, beside `telegram`: `whatsapp: { people: [{ name, phone, lid? }], groups: [jid], mentionName: 'chota' }`. Config holds the numbers; code and docs never do.
+- **Config** in `chota.config.ts`: each person's number is `family[].whatsapp` (having one puts them on the allowlist), and the bot's own is `whatsapp: { botNumber, notify }`. Config holds the numbers; code and docs never do.
 - **Groups:** an @mention of the bot or a reply to it always gets an answer — deterministic. For everything else, a cheap Jev judgment ("is this addressed to chota, or something it should act on?", [`agent.md`](agent.md) §Decisions) decides; below the threshold, stay silent. 1-to-1: respond to everything from an allowlisted number.
 - **React, don't reply, when a reaction says it all.** "Add milk" → the item is added and the message gets ✅; a reminder noted → 👍. A WhatsApp/Telegram reaction on the person's message instead of a new message keeps the group quiet. yaad maps each tool to an emoji (`~/code/yaad/yaad/agent/hooks.py`, `TOOL_EMOJIS`; Telegram's allowed set in `webhooks/telegram.py`) — copy that.
 - **Commands and printing** come from the shared registry and the agent's `print` tool ([`agent.md`](agent.md) §Channels, commands and actions) — nothing WhatsApp-specific beyond parsing a leading `/` and showing choices as a numbered list.
 - **Replies:** typing indicator while the agent runs, then the finished answer (chunked). No streaming, so `runAgent` rather than Telegram's streamed reply. Printouts go as **documents**, so WhatsApp doesn't recompress the PNG.
 - **Shared with Telegram** through the router (`channels/index.ts`, built 2026-10-16): the agent run, history keyed by thread (`wa:<jid>`, with the `sender:` prefix in groups), the per-thread queue, the drain on shutdown.
-- **Auth state** in `data/whatsapp/`. Not in the nightly backup: restoring stale Signal session keys over a live link can break decryption (plausible, unverified), and losing it only means re-linking.
+- **Auth state** in `data/whatsapp-auth/`. Not in the nightly backup: restoring stale Signal session keys over a live link can break decryption (plausible, unverified), and losing it only means re-linking.
 - **Health:** session state in `/api/health`; a Telegram alert when the session drops or is logged out.
 - **Telegram stays** — the admin channel, and the fallback if the WhatsApp number is ever banned.
 
@@ -130,7 +130,7 @@ Unprompted sends (a morning brief to a person's chat) are possible on this route
 
 ## Voice
 
-- **Voice notes in:** download the audio, transcribe (Groq, as planned for Telegram), run the agent on the text. Only in DMs and replies to the bot — OpenClaw also transcribes every group voice note to look for its name, which means sending all of the family's voice notes to a model.
+- **Voice notes in:** download the audio, transcribe (Gemini through AI Gateway, `transcribe.ts`), run the agent on the text. Only in DMs and replies to the bot — OpenClaw also transcribes every group voice note to look for its name, which means sending all of the family's voice notes to a model.
 - **Voice notes out (later):** `google/gemini-3.8-flash-tts` through the Gateway, converted to Ogg/Opus and sent as a push-to-talk note (OpenClaw transcodes with `ffmpeg`). Uses: a news roundup, a short story, anything better heard than read. Same for Telegram.
 - **Live calls (later, separate):** WhatsApp calls through these libraries are experimental — whatsapp-rust has a [VoIP calls guide](https://whatsapp-rust.jlucaso.com/guides/voip-calls.md), OpenClaw's MeowCaller is off by default. The steadier route to "ring chota and talk" is a normal phone number on [Twilio Voice](https://www.twilio.com/en-us/voice/fact-sheet) streaming audio to a realtime voice model (`google/gemini-3.8-live` on the Gateway). Its own design when we get there.
 

@@ -69,6 +69,7 @@ const DATA: BriefData = {
 		{ label: 'School Development Day', when: 'Fri 6 Mar' },
 		{ label: 'School holidays', when: 'Tue 7 Apr–Fri 17 Apr' }
 	],
+	schoolNews: [],
 	schoolBreak: null,
 	chores: [
 		{ person: 'Kid1', chores: ['Walk and feed the dog'] },
@@ -457,5 +458,43 @@ describe('print pipeline', () => {
 		expect(times.some((t) => t.startsWith('Sun'))).toBe(true);
 		// The plain TODAY block is replaced by the weekend one on the family sheet.
 		expect(sections.find((s) => s.title === 'TODAY')).toBeUndefined();
+	});
+});
+
+describe('school news', () => {
+	const item = (title: string, when = '', date?: string) => ({
+		title,
+		when,
+		...(date ? { date } : {})
+	});
+	const camp = item('Year 9 Camp', 'Mon 8:00am', '2026-05-18');
+	const d: BriefData = {
+		...DATA,
+		now: new Date('2026-05-15T08:00:00Z'), // Friday 18:00
+		schoolNews: [
+			{ kid: 'Kid1', items: [item('Photos', 'today', '2026-05-15'), camp, item('Choir sign up')] },
+			{ kid: 'Kid2', items: [camp] }
+		]
+	};
+	const titled = (who: string, title: string, data = d) =>
+		recipientToSections(who, data).find((s) => s.title === title);
+
+	it("prints on the kid's own sheet, timetable or not, and not on a parent's", () => {
+		expect(titled('kid1', 'SCHOOL NEWS')).toMatchObject({
+			events: [
+				{ time: 'today', summary: 'Photos' },
+				{ time: 'Mon 8:00am', summary: 'Year 9 Camp' },
+				{ time: '', summary: 'Choir sign up' }
+			]
+		});
+		expect(titled('parent1', 'SCHOOL NEWS')).toBeUndefined();
+		expect(titled('kid1', 'SCHOOL NEWS', DATA)).toBeUndefined();
+	});
+
+	it("puts only Monday's events on the family sheet, once, tagged with both kids", () => {
+		expect(titled('family', 'SCHOOL')).toMatchObject({
+			events: [{ time: 'Mon 8:00am', summary: 'Year 9 Camp', people: ['Kid1', 'Kid2'] }]
+		});
+		expect(titled('family', 'SCHOOL', DATA)).toBeUndefined();
 	});
 });

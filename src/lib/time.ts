@@ -132,6 +132,13 @@ export function ymdAddDays(ymd: string, n: number): string {
 	return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }
 
+/** The next Monday-to-Friday date after `ymd`. */
+export function ymdNextWeekday(ymd: string): string {
+	let day = ymdAddDays(ymd, 1);
+	while (['Sat', 'Sun'].includes(sydneyDayOfWeek(sydneyNoon(day)))) day = ymdAddDays(day, 1);
+	return day;
+}
+
 /** Whole calendar days from `from` to `to` (both `YYYY-MM-DD`); negative if `to` is earlier. */
 export function ymdDiffDays(from: string, to: string): number {
 	return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);

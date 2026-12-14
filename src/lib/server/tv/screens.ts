@@ -73,6 +73,10 @@ const SCHOOL_UNTIL_HOUR = 15;
 /** How far ahead school events show: three weeks, so a camp or swim week is on the board well before. */
 export const SCHOOL_EVENT_DAYS = 21;
 
+/** `/tv` hands TvData to any browser in the house, and the school's full texts name students: titles only. */
+type TvNotice = Pick<SentralNotice, 'id' | 'title'>;
+type TvSchoolEvent = Omit<SentralEvent, 'text'>;
+
 export interface TvData {
 	/** True from 18:00: Today shows tomorrow. */
 	evening: boolean;
@@ -94,9 +98,9 @@ export interface TvData {
 	/** Each kid's periods on `day`; empty on a weekend, a holiday, or mid-afternoon. */
 	school: { kid: string; periods: SchedulePeriod[] }[];
 	/** Each kid's school-calendar events from `day` to `SCHOOL_EVENT_DAYS` ahead (the ones naming their year). */
-	schoolEvents: { kid: string; events: SentralEvent[] }[];
+	schoolEvents: { kid: string; events: TvSchoolEvent[] }[];
 	/** Each kid's Daily Notices from the school for `day` (all-years and their year's), newest first; none in the evening. */
-	schoolNotices: { kid: string; notices: SentralNotice[] }[];
+	schoolNotices: { kid: string; notices: TvNotice[] }[];
 	schoolWeek: { term: number; week: number } | null;
 	/** For who each event is for, read from its title. */
 	family: FamilyMember[];
@@ -210,31 +214,29 @@ function dailyPuzzle(now: Date): Puzzle | null {
 }
 
 /** Each kid's Daily Notices for `day` from the saved file; a kid whose year isn't known gets the all-years ones. */
-async function schoolNoticesFor(
-	kids: string[],
-	day: string
-): Promise<{ kid: string; notices: SentralNotice[] }[]> {
+async function schoolNoticesFor(kids: string[], day: string): Promise<TvData['schoolNotices']> {
 	const saved = await getSentralNotices();
 	if (!saved) return [];
 	return Promise.all(
 		kids.map(async (kid) => ({
 			kid,
-			notices: noticesForKid(saved.notices, await kidYear(kid), day)
+			notices: noticesForKid(saved.notices, await kidYear(kid), day).map(({ id, title }) => ({
+				id,
+				title
+			}))
 		}))
 	);
 }
 
 /** Each kid's events from the saved school calendar; a kid whose year isn't known gets none. */
-async function schoolEventsFor(
-	kids: string[],
-	day: string
-): Promise<{ kid: string; events: SentralEvent[] }[]> {
+async function schoolEventsFor(kids: string[], day: string): Promise<TvData['schoolEvents']> {
 	const cal = await getSentralCalendar();
 	if (!cal) return [];
 	const out = await Promise.all(
 		kids.map(async (kid) => {
 			const year = await kidYear(kid);
-			return { kid, events: year ? forKid(cal.events, year, day, SCHOOL_EVENT_DAYS) : [] };
+			const events = year ? forKid(cal.events, year, day, SCHOOL_EVENT_DAYS) : [];
+			return { kid, events: events.map(({ text: _, ...e }) => e) };
 		})
 	);
 	return out.filter((k) => k.events.length > 0);
@@ -316,7 +318,7 @@ function weatherBlock(
 }
 
 /** "Today" (or "Tomorrow" on the evening board), "Now, to Fri, 11 Dec", or the first day and how many days it runs. */
-function whenText(e: SentralEvent, d: Pick<TvData, 'day' | 'evening'>): string {
+function whenText(e: TvSchoolEvent, d: Pick<TvData, 'day' | 'evening'>): string {
 	const short = (ymd: string) => sydneyDateMedium(sydneyNoon(ymd));
 	if (e.from <= d.day)
 		return e.to > d.day ? `Now, to ${short(e.to)}` : d.evening ? 'Tomorrow' : 'Today';

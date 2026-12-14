@@ -55,7 +55,7 @@ ensure_ssh() {
 	if ! printf '%s' "$out" | grep -q 'To authenticate, visit'; then
 		[ -n "$out" ] && echo "$out" >&2
 		echo "✗ Tailscale's up, but can't SSH to '$HOST' — the box may be offline." >&2
-		echo "  Check:  tailscale status | grep pop-os" >&2
+		echo "  Check:  tailscale status | grep chota" >&2
 		return 1
 	fi
 	local url

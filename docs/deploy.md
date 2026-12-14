@@ -1,8 +1,8 @@
 # Deploy
 
-The kiosk box (currently a ThinkPad X230 running Pop!_OS, reached as `pop-os` over Tailscale) sits at the lounge wall. It hosts the SvelteKit app behind systemd, with the MUNBYN ITPP098P plugged into USB. Nothing fancy — `git pull`, build, restart.
+The box is a Raspberry Pi 5 (`chota` on the LAN and over Tailscale). It hosts the SvelteKit app behind systemd, with the MUNBYN ITPP098P plugged into USB. Nothing fancy — `git pull`, build, restart.
 
-**No CI, no auto-deploy.** Updates are manual SSH-from-Mac (`bun run deploy`). The friction of typing the command is the deploy gate, and we don't want code shipping while the printer is mid-run at 06:45. `push.sh` runs two Tailscale preflight checks first (device-on-tailnet, then the faster-expiring SSH re-auth) and tells you what to approve; after it lands, `curl pop-os/api/health` shows the running commit — the proof the box rebuilt on your push.
+**No CI, no auto-deploy.** Updates are manual SSH-from-Mac (`bun run deploy`). The friction of typing the command is the deploy gate, and we don't want code shipping while the printer is mid-run at 06:45. `push.sh` runs two Tailscale preflight checks first (device-on-tailnet, then the faster-expiring SSH re-auth) and tells you what to approve; after it lands, `curl chota/api/health` shows the running commit — the proof the box rebuilt on your push.
 
 ## Admin auth gate
 
@@ -281,8 +281,8 @@ ssh chota "curl -s -X POST -H 'content-type: application/json' http://localhost:
 ## Reverse proxy — portless URL
 
 The app listens on `:8000` (a non-privileged port). To reach the dashboard at
-the box's hostname with **no port** — e.g. `http://pop-os/` on the LAN or
-`http://pop-os.<tailnet>.ts.net/` over Tailscale, whichever the family
+the box's hostname with **no port** — e.g. `http://chota/` on the LAN or
+`http://chota.<tailnet>.ts.net/` over Tailscale, whichever the family
 bookmarks — Caddy runs on `:80` and reverse-proxies to it. Caddy binds the
 privileged port via its own `CAP_NET_BIND_SERVICE`; the app itself never
 needs root.
@@ -326,7 +326,7 @@ Not Phase 1 blockers — wire when the need shows up.
   `<hostname>.<tailnet>.ts.net` URL there), useful when off-tailnet on the
   home LAN.
 - **Tailscale** — already on the box; reachable from any device on the tailnet
-  at `<hostname>.<tailnet>.ts.net` (e.g. `pop-os.<tailnet>.ts.net/`).
+  at `<hostname>.<tailnet>.ts.net` (e.g. `chota.<tailnet>.ts.net/`).
   `tailscale serve 8000` would add a portless HTTPS URL over the tailnet
   with an auto-provisioned cert — alternative to running Caddy if you want
   TLS over the tailnet without Let's Encrypt.

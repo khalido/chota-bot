@@ -1,73 +1,60 @@
-# Handover — 2026-12-10
+# Handover — 2026-12-15
 
-Read `CLAUDE.md` first, then this. The next stretch of work is open-ended improvement by another agent (Gemini in Antigravity). Everything below is safe to start from a fresh checkout of `main`.
+Read [`CLAUDE.md`](../CLAUDE.md) first (§ Rules for every agent applies to all work here), then this.
 
-## In progress: the feed reader (started 9 Dec, live 10 Dec)
+## Where things stand
 
-KO approved the plan in [`docs/feeds.md`](feeds.md); it is the spec. Build it in this order and tick each step here as it lands, so whoever picks this up (Claude or Gemini in Antigravity) knows where it stopped:
+- **The Pi runs the latest `main`** (deployed 15 Dec). `curl chota/api/health?format=json` shows the running commit and every job's last run.
+- **Feed reader** ([`feeds.md`](feeds.md), the spec): live. 24 feeds fetched hourly, judged at :10, digests written at :20. The agent's `news` tool lists stories and opens a stored one ("tell me more about the second one"). An HN story whose article can't be read gets no digest.
+- **Hacker News** now comes from its own search API (`hn.algolia.com`). `hnrss.org`'s filtered feeds stopped answering, so HN brought in nothing from 10 to 13 Dec.
+- **TV board** (Living Room, Cast): up at 07:00 every day, closed at 08:30. If it's still showing after 15:00 it switches to the Today screen. Design: [`cast/README.md`](../cast/README.md), [`cast/docs/handover.md`](../cast/docs/handover.md).
+- **School news on the kids' sheets:** shipped 15 Dec. Rules in [`tools.md`](tools.md) § Sentral. After a week of real sheets, tune the threshold in `decisions/school-news.json`, then add one-line summaries from the text.
+- **Prints, reminders, WhatsApp, Telegram:** live, nothing in progress.
 
-- [x] `feedsmith` added; `feeds` list typed in `src/lib/config.ts` and filled in `chota.config.example.ts` (real list goes in KO's `chota.config.ts`)
-- [x] `src/lib/server/feeds/schema.ts` + a separate `data/feeds.db` (migrations in `drizzle-feeds/`, run on open)
-- [x] shared `makeLock()` (from `browser-lock.ts`) and `withFeeds()`
-- [x] `src/lib/server/feeds/{parse,sync}.ts` + job `feed-refresh` (hourly), with fixture tests
-- [x] `src/lib/server/feeds/judge.ts` + `decisions/feed-pick.json` + job `feed-judge` (:10 past), with `decide` mocked in tests
-- [x] agent tool `news` (`agent/tools/news.ts`, registered in `agent/index.ts`)
-- [x] Gemini review of the diff, then `/ko-review`, then a local run against the real feeds (all findings fixed; 23 of 24 real feeds fetched, Jev judged 40 in 9 s)
-- [x] KO's 24 feeds in `chota.config.ts`; deployed `f2ea2ef` on 10 Dec. First runs: 588 entries from 24 feeds in 6 s, Jev judged 150 in 37 s
-- [x] Digests (`feeds/digest.ts`, `feeds/web.ts` for HN and Exa, job `feed-digest` at :20, recipes in the job file): built and tried on a copy of the box's data. HN feed switched to `best?comments=80` in both configs
-- [x] Deployed `233edec` on 10 Dec. First `feed-digest` run: 20 made (7 hn, 10 kids, 3 brief), 0 failed, 32 s. By 13 Dec: 183 made, 5 skipped, 0 failed
-- [x] 13 Dec: one Exa page reader (`exa.ts > readPage`) for saved links and digests; fixes from a Gemini review (replies capped at 3 a comment, outages handled per recipe)
-- [x] 13 Dec: an HN story whose article can't be read gets no digest; `news` opens a stored article ("tell me more about the second one"); HN comes from its own search API, since hnrss.org's filtered feeds stopped answering on 10 Dec
-- [ ] KO's next two picks, in order: the weekly kids' science A4, then KO's A4 morning brief. Plan in `docs/feeds.md` § Next
-- [ ] `ko` on the Pi as an agent tool for occasional asks only (flights, polymarket, papers, yt, reddit, x, HN search), once KO has finished improving it. Frequent work stays in chota's TS
-- [ ] `tools/wikipedia.ts` (daily featured content), after the reader works
+## Next, in order
 
-Fetch and judge stay two jobs on purpose: KO wants to iterate on judging without touching fetching. Reference code: `~/code/jaldi/jaldi-agent/src/feeds/feeds.ts`. Nothing is committed until KO asks.
+1. **Weekly kids' science A4**, then **KO's A4 morning brief**. Plan in [`feeds.md`](feeds.md) § Next. Black and white, on the Brother laser.
+2. `ko` on the Pi as an agent tool for occasional asks (flights, papers, YouTube), once KO has finished improving it. What runs often stays in chota's TypeScript.
+3. `tools/wikipedia.ts`: daily featured content.
 
-Also on 9 Dec: `uv` is installed on the Pi (`~/.local/bin`, login shells only). kotools has an uncommitted `[commands] only` allowlist (in `~/code/kotools`) for the Pi's read-only `ko` commands; installing `ko` on the Pi and a `ko` agent tool come after the feed reader.
+Keep fetch and judge as two jobs: KO wants to change the judging without touching the fetching.
 
-## The box, 7 Dec
+## Small tasks for another agent
 
-- **Pi 5 `chota` runs `b78fbbc`**, `db: ok`. `curl chota/api/health?format=json` shows the commit and every job's last run.
-- **Prints:** the 06:45 weekday briefs printed today. On 4 Dec they and the Friday weekend sheet failed: TickTick sends `tags: null` for untagged tasks. Fixed in `b78fbbc` (`people.ts > parseTaskPeople` takes null).
-- **TV (Living Room, Cast receiver at cast.khalido.dev):** the morning board shows 07:00–08:30 on school days, refreshed every minute by `tv-refresh`; it leaves a TV playing something else alone. Then the Today screen. Design and protocol: `cast/README.md`, `cast/docs/handover.md`, `cast/docs/morning-ideas.md`.
-- **Morning board (`src/lib/server/tv/screens.ts`):** clock, weather with a Lucide icon and a "rain today" line, a column per kid (leave time for their bus, "Leave now" held 5 minutes, school hours, school dates, chores), the daily puzzle, and a news-style ticker of each kid's Sentral Daily Notices. The bus banner shows only on school mornings until first period.
-- **Sentral notices:** `data/sentral/notices.json` is written by `sentral-refresh` (06:30, 07:30, 08:30, 17:30 weekdays); `tools/sentral-notices.ts`.
-- **Errors since 4 Dec:** only two one-off `bus-refresh` failures, each recovered next run.
+Each stands alone, was checked against the code on 13 Dec, and needs no Pi, printer or `.env` value. One task per branch. Write the failing test first, run the full check, and leave the diff for KO.
 
-## Good next work
+1. **Keep the WhatsApp write emoji only when the write worked.** In `channels/whatsapp.ts`, `wrote` is set as soon as a write tool starts, so a quiet group message keeps ✍️ even when the add failed. Keep it only if a write's result passes `changedSomething()` (`agent/errors.ts`); otherwise clear it.
+   **Done when:** tests cover a write that worked, one that failed, and one failed plus one that worked.
+2. **Print `--` for missing weather.** `tools/weather.ts` turns a missing temperature, humidity, wind or UV into 0, so a gap reads as a real 0°. Make the fields nullable and follow the type errors: `print/weather-block.ts`, `tv/screens.ts`, `agent/tools/weather.ts`, `Weather.svelte`, `Clock.svelte`, `TodayScreen.svelte`, `/weather`, `/admin`. Leave missing values out of averages and highs. Add no footer to the print.
+   **Done when:** a missing value shows as `--` everywhere, and a real 0 still shows as 0.
+3. **Save a resent file once.** `channels/files.ts > saveFile` puts `Date.now()` in the name, so a retried message saves a second copy. The same chat and message ID should give the same path; messages with no ID must stay unique. Keep the filename cleaning.
+   **Done when:** a new `files.test.ts` covers both, writing to a temp folder.
+4. **One helper for the daily puzzle.** `dailyPuzzle` (`tv/screens.ts`) and `pickDaily` (`print/brief.ts`) both mean "pick, or log and return null". Share one, with the log area and wording passed in. `puzzles.ts` caches its list, so tests must reset modules.
+5. **Cooldown on `POST /api/print/[kind]`.** The route is public on the LAN and every call prints. Wait for KO's rule first (Open calls). Mock the printer in tests.
 
-Pick from these; each is self-contained. Discuss anything design-shaped with KO before building.
+## Bigger pieces, talk to KO before building
 
-1. **Dedupe `dailyPuzzle`** in `tv/screens.ts` with `pickDaily` in `print/brief.ts`: one helper both import (the log wording in `brief.ts` is print-specific, so lift it into a parameter).
-2. **Agent checks:** about 10 example asks run against the real model, then merge tools by intent (the three TickTick tools into `lists`, the three music tools into `music`, the two school tools into `school`) and trim `agent/prompts.ts`. Check every later change against the asks.
-3. **TV board ideas not built:** status pills on Home, sunrise and sunset, a 7-day forecast. Preview receiver changes locally (`cd cast && bunx vite`) before deploying.
-4. **From the 10 Nov review:** a cooldown on public `POST /api/print`; `TimeoutStopSec` in `deploy/chota.service`; one result shape for every tool; saved photos and voice notes aren't deduplicated on retry.
-5. **Kid1's Sentral cookie:** a login problem seen in the logs, not investigated. Check `/admin/sentral` and the `sentral` log lines first.
-6. Issues: voice morning briefing (khalido/chota-bot#1), Google TV app (khalido/chota-bot#2).
+In the order they look worth doing:
 
-## Waiting on KO
+1. **School notices and the calendar in chat:** "what's on for Kid1 this week?" The notices' full text and the calendar are saved (`tools/sentral-notices.ts`, `school-news.ts`); leave out other students' names. Under a day.
+2. **Family memory** and a prompt per person: [`memory.md`](memory.md). 1–2 days.
+3. **Scheduled asks** (a reminder that runs the agent), and with them a school-morning WhatsApp message that stays silent on dull days: [`jobs.md`](jobs.md), [`whatsapp.md`](whatsapp.md) § The morning message. 2–3 days.
+4. **Say when a source failed** on the print. An empty TODAY on a bad morning reads as a free day. Changes the sheet, so KO decides.
+5. **Fewer agent tools:** write about 10 test asks against the real model, then merge the 27 by intent (TickTick, music, school).
+6. **A `print` tool for the agent:** [`agent.md`](agent.md) § Channels, commands and actions.
+7. **Remove** `jobs/heartbeat.ts`, the `jobs/dreaming.ts` stub and `deploy/chota-kiosk.desktop`.
 
-- TV app decisions in `cast/docs/tv-app.md` § Open decisions.
+Also open: Kid1's Sentral cookie has a login problem in the logs, not investigated (start at `/admin/sentral`); `TimeoutStopSec` in `deploy/chota.service`; issues khalido/chota-bot#1 (voice morning briefing) and khalido/chota-bot#2 (Google TV app).
+
+## Open calls for KO
+
+- **Weekend TV:** the kids' school columns also show on weekend and holiday mornings. Show Today instead, or leave the TV off?
+- **Print cooldown:** how long, and per what? Suggested: the same sheet can't print again within 2 minutes.
 - R2 backup bucket, then the four `BACKUP_S3_*` lines in the Pi's `.env`.
-- `walkMins` on each kid's school trip in `chota.config.ts`; a kid's column shows no leave time until it is set.
-- `music` block in `chota.config.ts`; `/api/health` shows `music: null` until then.
-- Sentral events naming no year: which kinds go on the TV.
+- In `chota.config.ts`: `walkMins` on each kid's school trip (no leave time shows without it) and a `music` block (`/api/health` shows `music: null`).
+- Sentral events that name no year: which kinds go on the TV?
+- TV app decisions: [`cast/docs/tv-app.md`](../cast/docs/tv-app.md) § Decisions for KO.
 
-## Uncommitted on KO's Mac — leave alone
+## Uncommitted on KO's Mac, leave alone
 
-`src/lib/server/backup.ts`, `backup.test.ts`, `jobs/db-backup.ts` and the `BACKUP_S3_*` lines in `src/env.ts` (parked R2 backup, waiting on the bucket). `docs/chota-overview.html` and `docs/page-watch.md` are never committed.
-
-## Package holds
-
-TypeScript 6 (7 breaks svelte-check), `usb` 2, `prettier-plugin-svelte` exactly 4.1.1 (4.2 adds spaces inside inline `<span>` text), `@oxidezap/baileyrs` 0.3 (WhatsApp; 0.4 untested). `auth` pins `better-auth`: bump both together. Keep everything else current.
-
-## Rules
-
-- **Check before done:** `bun run check && bun run test && bun run lint && bun run build`. For UI, open the page and look at it.
-- **Commit, push and deploy only when KO asks.** Add files by name, never `git add -A`. Deploy is `bun run deploy` from the Mac; then `curl chota/api/health?format=json` shows the running commit. The Cast receiver deploys separately (`cast/README.md`).
-- **The Pi:** `ssh chota` for reads only. Every write on it needs KO's OK at the time. Any sound or print needs his OK.
-- **The repo is public.** Real names, school and campus names live only in `chota.config.ts`; tests and docs use `Kid1`, `Parent1`. Never print `.env` or use `pgrep -fl`.
-- **Sentral is read-only.** Never call `markNewsletterAsRead`, `markHomeworkCompleted`, or the feed's `notificationRead`, `notificationUnread`, `notificationReadAndSkipArchive`, `archiveFeedItem`, `markRead`.
-- **Only one process polls Telegram.** On the Mac, boot a build with `TELEGRAM_BOT_TOKEN= WHATSAPP_ENABLED= PORT=8123 bun build/index.js`.
-- Use `bun`, never npm. Copy the live database with `sqlite3 .backup`, not `cp` (WAL is on).
+`src/lib/server/backup.ts`, `backup.test.ts`, `jobs/db-backup.ts` and the `BACKUP_S3_*` lines in `src/env.ts` (parked until the bucket exists). `docs/chota-overview.html` and `docs/page-watch.md` are never committed.

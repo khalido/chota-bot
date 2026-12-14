@@ -20,8 +20,9 @@ entry point routes and jobs import. `weather-block.ts` is weather _formatting_
 (the data/cache layer is `tools/weather.ts`). `wrap.ts` is shared text wrapping.
 
 Most recipients are a single family member from `chota.config.ts` — a kid's
-brief gains a SCHOOL section, everyone else's is just the household sections.
+brief gains a SCHOOL section (and SCHOOL NEWS on days there is some, from
+`../school-news.ts`), everyone else's is just the household sections.
 The weekend swaps this out: a single Friday 18:00 job prints one whole-household
 `FAMILY_RECIPIENT` sheet (slug `'family'`) for the weekend instead of the
 per-person weekday briefs — every event + every open todo on one page, no
-SCHOOL, plus the volleyball fixtures.
+timetables, plus Monday's school events and the volleyball fixtures.

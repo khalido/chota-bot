@@ -30,6 +30,7 @@ import {
 	getUpcomingSchoolEvents,
 	getSchoolBreak
 } from '#lib/server/tools/schoolterms.ts';
+import { getSchoolNews, type SchoolNewsItem } from '#lib/server/school-news.ts';
 import { pickPuzzle, type Puzzle } from '#lib/server/puzzles.ts';
 import { getQuote, type Quote } from '#lib/server/tools/quotes.ts';
 import {
@@ -128,6 +129,8 @@ export interface BriefData {
 	schoolWeek: { term: number; week: number } | null;
 	/** Upcoming NSW school dates (dev days, holiday blocks) within ~2 weeks, pre-formatted. */
 	schoolUpcoming: { label: string; when: string }[];
+	/** Each kid's school notices and events worth a line (`school-news.ts`). */
+	schoolNews: { kid: string; items: SchoolNewsItem[] }[];
 	/** When school is out: days until it's back + the resume date. null in term. */
 	schoolBreak: { resumesLabel: string; days: number } | null;
 	chores: { person: string; chores: string[] }[];
@@ -236,6 +239,13 @@ export async function gatherBrief({
 			logErr('brief', 'school events lookup failed:', err);
 			return [] as { label: string; when: string }[];
 		});
+	const schoolNews = await getSchoolNews(
+		config.kids.map((k) => k.name),
+		sydneyYMD(ref)
+	).catch((err) => {
+		logErr('brief', 'school news lookup failed:', err);
+		return [] as BriefData['schoolNews'];
+	});
 	const schoolBreak = await getSchoolBreak(ref)
 		.then((b) => {
 			if (!b) return null;
@@ -296,6 +306,7 @@ export async function gatherBrief({
 		schoolBus,
 		schoolWeek,
 		schoolUpcoming,
+		schoolNews,
 		schoolBreak,
 		chores: getChores({ now: ref }),
 		todos,

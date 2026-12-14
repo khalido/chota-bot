@@ -70,7 +70,7 @@ src/lib/server/
     heartbeat.ts          # every 5 min: console.log (debug)
     morning-print.ts      # Mon–Fri 06:45: per-person briefs (gated by KIOSK env)
     weekend-print.ts      # Fri 18:00: one whole-family weekend sheet (gated by KIOSK env)
-    sentral-refresh.ts    # weekday mornings + 17:30: refresh Sentral .ics caches, one kid at a time
+    sentral-refresh.ts    # weekday mornings + 17:30: refresh Sentral .ics caches, one kid at a time; then the school calendar and notices
     schoolterms-refresh.ts # Mondays 04:00: refresh the NSW school-calendar cache
     volleyball-refresh.ts # Fridays 06:30 + 17:30: warm the fixture cache before the prints
     sentral-login.ts      # Mondays 04:00: pre-emptive Sentral cookie refresh
@@ -147,11 +147,17 @@ Bake in from day one. See `docs/agent.md` for the `runAgent` wrapper that enforc
 | `volleyball-refresh`  | `30 6,17 * * 5`       | scripted | Warm the volleyball fixture cache before the Friday prints                                 |
 | `sentral-login`       | `0 4 * * 1`           | scripted | Mondays — pre-emptive Sentral cookie refresh                                               |
 | `weather-refresh`     | `*/30 * * * *`        | scripted | Warm weather cache + the local beach lifeguard report                                      |
-| `calendar-refresh`    | refresh cadence       | scripted | Warm Google Calendar cache                                                                 |
-| `bus-refresh`         | refresh cadence       | scripted | Warm bus departures cache                                                                  |
-| `ticktick-refresh`    | refresh cadence       | scripted | Warm TickTick lists cache                                                                  |
+| `calendar-refresh`    | `*/15 * * * *`        | scripted | Warm Google Calendar cache                                                                 |
+| `bus-refresh`         | `*/5 * * * *`         | scripted | Warm bus departures cache                                                                  |
+| `ticktick-refresh`    | `*/10 * * * *`        | scripted | Warm TickTick lists cache                                                                  |
 | `job-check`           | `*/30 * * * *`        | scripted | Alert when a print's slot passed with no run (gated by `KIOSK=true`)                       |
 | `printer-check`       | `5-59/15 * * * *`     | scripted | Alert when the printer can't print: offline, cover open, paper out (gated by `KIOSK=true`) |
+| `tv-morning`          | `0 7 * * *`           | scripted | Put the board on the living-room TV (gated by `KIOSK=true`)                                |
+| `tv-morning-off`      | `30 8 * * *`          | scripted | Close that board; leaves a TV playing something else alone                                 |
+| `tv-refresh`          | `* * * * *`           | scripted | Send fresh data to a TV showing the board                                                  |
+| `feed-refresh`        | `0 * * * *`           | scripted | Fetch the feeds (docs/feeds.md)                                                            |
+| `feed-judge`          | `10 * * * *`          | scripted | Jev tags new entries and scores what's worth showing                                       |
+| `feed-digest`         | `20 * * * *`          | scripted | Short write-ups of the newest entries, by recipe                                           |
 | `user-jobs`           | `* * * * *`           | scripted | Send the reminders that are due (gated by `KIOSK=true`); idle ticks aren't stored          |
 | `job-runs-prune`      | `30 3 * * *`          | scripted | Drop `job_run` rows older than 30 days                                                     |
 | `dreaming`            | `0 3 * * *`           | stub     | No-op placeholder — will consolidate memory once agent-jobs land                           |

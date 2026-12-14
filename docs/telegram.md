@@ -1,6 +1,6 @@
 # Telegram bot
 
-**Status: chat + streaming + thinking + on-demand prints shipped (June 2026); voice still Phase 3.** `src/lib/server/channels/telegram.ts` (the Telegram channel; queue, history and agent run live in the shared router `channels/index.ts`, see agent.md §Channels) boots a long-polling bot from `hooks.server.ts`. A whitelist middleware gates everything (except `/start` onboarding). Handlers: `/start` (greet + hand back the chat ID), `/print [who]` (sends a brief PNG — the same image the printer renders — with an inline-keyboard recipient picker when no arg), and `message:text` → `runAgentStream()` → reply **streamed live as a Bot API 10.1 Rich Message**. While the agent runs tools the draft shows a native **`<tg-thinking>` block** ("Checking the calendar…"); once text arrives it switches to the answer, persisted with `sendRichMessage` (plain-reply fallback). Verified end-to-end against @ko_chota_bot. Voice → Whisper and Mini Apps remain ahead. This doc captures the decisions; the shipped code is the minimum-viable sketch below, made real.
+**Status: chat + streaming + thinking + on-demand prints shipped (June 2026); voice notes since October.** `src/lib/server/channels/telegram.ts` (the Telegram channel; queue, history and agent run live in the shared router `channels/index.ts`, see agent.md §Channels) boots a long-polling bot from `hooks.server.ts`. A whitelist middleware gates everything (except `/start` onboarding). Handlers: `/start` (greet + hand back the chat ID), `/print [who]` (sends a brief PNG — the same image the printer renders — with an inline-keyboard recipient picker when no arg), and `message:text` → `runAgentStream()` → reply **streamed live as a Bot API 10.1 Rich Message**. While the agent runs tools the draft shows a native **`<tg-thinking>` block** ("Checking the calendar…"); once text arrives it switches to the answer, persisted with `sendRichMessage` (plain-reply fallback). Verified end-to-end against @ko_chota_bot. Mini Apps remain ahead. This doc captures the decisions; the shipped code is the minimum-viable sketch below, made real.
 
 > **Bot API available: 10.2** via `grammy@^1.45.0` (bumped July 2026; no code changes from 1.44). The code currently _uses_ the 10.1 surface — **Rich Messages** with `sendRichMessageDraft` for _streaming structured AI replies_ (see §Decisions). 10.2 additions relevant to us (ephemeral group replies, media inside rich messages) are catalogued in §grammY notes below. [Bot API changelog](https://core.telegram.org/bots/api-changelog).
 
@@ -14,7 +14,7 @@
 Hardened per a grammY-refs review (June 2026): `@grammyjs/auto-retry` on `bot.api` (429 retry on outgoing calls — grammY only auto-retries getMe/deleteWebhook); a `.catch` on `bot.start()` (a 401 bad-token or 409 two-pollers rejects there — otherwise a silent unhandled-rejection crash); `drop_pending_updates: true` (don't answer messages queued while the box was down); `setMyCommands` (so `/start` + `/print` show in the command menu); a typing-action renewal loop (the status expires after 5s, the agent runs longer); and `stopBot()` drains in-flight handlers before `shutdownLogging()` so a mid-stream reply finishes on a deploy SIGTERM. Deferred at family scale: `@grammyjs/runner`, sessions, conversations (grammY's own docs cap `bot.start()` at ~5k msg/hr — far above us; the sequential loop also stops one user's rapid messages spawning concurrent agent runs).
 
 - _Fallback:_ any rich-method error flips `streamRichReply` to a single plain `ctx.reply` of the final text — the family always gets an answer even on a client/API that doesn't speak 10.1 yet. Rich Messages are private-chat only (fine — family bot).
-- **Voice transcription via Groq Whisper, direct.** Telegram voice messages arrive as OGG/OPUS. Groq's Whisper API accepts OGG natively — no ffmpeg conversion. 20 MB Telegram download limit = ~15-20 min audio, plenty.
+- **Voice transcription through AI Gateway** (`google/gemini-3.5-transcribe`, `src/lib/server/transcribe.ts`), the same key as everything else. It replaced the Groq Whisper plan. Telegram's OGG/OPUS goes as it is, no ffmpeg; the 20 MB download limit is about 15–20 minutes of audio.
 
 ## Considered alternatives (and why not)
 
@@ -40,25 +40,18 @@ Support access to a gifted box is a separate concern from Telegram entirely — 
 | **Rich Messages — `sendRichMessageDraft`** | **10.1 (Jun 2026)**                        | **The streaming-reply primitive.** Stream a structured AI answer (headings, lists, tables, code, collapsible `RichBlockDetails`/`RichBlockThinking`) live as the model generates. Supersedes `sendMessageDraft` for our use. Private chats only — fine, family bot. |
 | **`sendMessageDraft` streaming**           | 9.5 (Mar 2026); empty-text allowed in 10.0 | The plain-text predecessor to Rich Messages. Still a valid simpler fallback for a first cut.                                                                                                                                                                        |
 | **Forum / message threads**                | stable + private chat threads in 9.3       | Optional later: per-kid topic, per-concern topic ("weather", "school"). Defer until conversation volume warrants.                                                                                                                                                   |
-| **Voice messages**                         | longstanding                               | Voice → Whisper → agent. The main Phase 3 input mode.                                                                                                                                                                                                               |
+| **Voice messages**                         | longstanding                               | Voice → transcript → agent. Built.                                                                                                                                                                                                                                  |
 | **Mini Apps** (HTML5 webapps in chat)      | 8.0 (Nov 2024) — full-screen + sensors     | Future kid mini-apps surface. See §Future.                                                                                                                                                                                                                          |
 
-## Voice → agent pipeline (sketch)
+## Voice
 
-```
-1. user sends voice note            → bot.on('message:voice')
-2. ctx.getFile() → file_path        (URL valid for limited time, download immediately)
-3. fetch OGG bytes                  (no format conversion needed)
-4. POST to Groq Whisper             (multipart, model=whisper-large-v3)
-5. transcript → runAgent(...)       (existing Vercel AI SDK loop, same tools)
-6. streamReply(ctx, textStream)     (our small helper around sendMessageDraft + throttled edits)
-```
+Built: `channels/telegram.ts` downloads the note, `transcribe.ts` turns it into text, and the agent runs on the text.
 
 ## Minimum viable sketch
 
 Not for use as-is — just to anchor the shape when implementation lands.
 
-Reflects the agent that exists _today_ (`chotaAgent` — a `ToolLoopAgent` — and the `runAgent()` event wrapper in `src/lib/server/agent/index.ts`). `transcribeVoice` is Phase-3 and not built yet.
+Reflects the agent that exists _today_ (`chotaAgent` — a `ToolLoopAgent` — and the `runAgent()` event wrapper in `src/lib/server/agent/index.ts`). Voice is built, in `transcribe.ts`.
 
 ```ts
 import { Bot } from 'grammy';
@@ -173,8 +166,8 @@ Verified against grammy.dev + the release changelog. What matters for us:
 
 **When voice lands:** `@grammyjs/files` (`hydrateFiles` transformer, installed
 alongside `autoRetry`) → `bot.on('message:voice')` → `ctx.getFile()` →
-`file.download()` (or `.getUrl()`, valid ≥1h — stream straight to Groq).
-Voice notes arrive as Opus `.oga`; Groq accepts them directly.
+`file.download()` (or `.getUrl()`, valid ≥1h).
+Voice notes arrive as Opus `.oga`; the transcriber takes them directly.
 
 **Deliberately skipped** (evaluated, not worth it at family scale):
 
@@ -189,7 +182,7 @@ Voice notes arrive as Opus `.oga`; Groq accepts them directly.
 
 - **LLM moderation for inbound** — whitelist family chat IDs at the middleware layer. The Message Maddie incident is the cautionary tale. If grandparent web form ships later, gate that surface separately, not via the same agent loop.
 - **Caching the `getFile` URL** — short-lived. Download bytes immediately, don't persist the URL.
-- **OGG → MP3 conversion** — pre-2024 tutorials add ffmpeg. Skip; Groq accepts OGG directly.
+- **OGG → MP3 conversion** — pre-2024 tutorials add ffmpeg. Skip; the transcriber takes OGG directly.
 - **Webhook without a request queue** — if you ever do use webhooks, NEVER do slow work (LLM, DB) synchronously in the handler. Telegram retransmits after ~10 s, causing duplicate agent runs. Polling sidesteps this entirely.
 - **`node-telegram-bot-api` / Telegraf** — see table above.
 

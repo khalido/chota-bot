@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('#lib/server/log.ts', () => import('#lib/server/log.mock.ts'));
-const { noticesForKid, parseSentralNotices } = await import('./sentral-notices.ts');
+const { noticesForKid, parseSentralNotices, withSheets } = await import('./sentral-notices.ts');
 
 // The portal's shape: one entry per notice per day it runs. Invented headers.
 const raw = [
@@ -66,5 +66,54 @@ describe('noticesForKid', () => {
 
 	it('drops notices not published that day', () => {
 		expect(noticesForKid(notices, 7, '2026-12-02').map((n) => n.id)).toEqual([11, 10]);
+	});
+});
+
+it('keeps the body as text, the sender and the attachment names', () => {
+	const [n] = parseSentralNotices([
+		{
+			id: 1,
+			header: 'Art Club',
+			publishDate: '03/12/2026',
+			years: [],
+			body: '<p>Today at <b>lunch</b>&nbsp;in 1D</p>',
+			sender: 'Ms Example',
+			attachments: [{ attachment_id: 5, file_name: 'poster.png' }]
+		}
+	]);
+	expect(n).toMatchObject({
+		text: 'Today at lunch in 1D',
+		sender: 'Ms Example',
+		files: ['poster.png']
+	});
+});
+
+describe('withSheets', () => {
+	const n = (days: string[], sheet?: string) => ({
+		id: 1,
+		title: 'A',
+		days,
+		years: [],
+		...(sheet ? { sheet } : {})
+	});
+	const at = (iso: string) => new Date(`${iso}:00+11:00`);
+	const sheet = (days: string[], saved: ReturnType<typeof n>[], now: Date) =>
+		withSheets([n(days)], saved, now)[0].sheet;
+
+	it('puts a new notice on the next sheet still to print', () => {
+		expect(sheet(['2026-12-08'], [], at('2026-12-08T06:30'))).toBe('2026-12-08');
+		expect(sheet(['2026-12-08'], [], at('2026-12-08T08:30'))).toBe('2026-12-09');
+		expect(sheet(['2026-12-11'], [], at('2026-12-11T17:30'))).toBe('2026-12-14'); // Fri to Mon
+	});
+
+	it('waits for a notice dated later', () => {
+		expect(sheet(['2026-12-10'], [], at('2026-12-07T17:30'))).toBe('2026-12-10');
+	});
+
+	it('keeps the sheet it was given, and dates an older save from its first day', () => {
+		const days = ['2026-12-07', '2026-12-08'];
+		const now = at('2026-12-09T06:30');
+		expect(sheet(days, [n(days, '2026-12-07')], now)).toBe('2026-12-07');
+		expect(sheet(days, [n(days)], now)).toBe('2026-12-08');
 	});
 });

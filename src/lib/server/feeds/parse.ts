@@ -227,7 +227,8 @@ export function hnDiscussion(...texts: (string | undefined)[]): string | null {
 	return null;
 }
 
-const cut = (text: string, max: number) =>
+/** Text of at most `max` characters, cut at a word and marked with "…". */
+export const cut = (text: string, max: number) =>
 	text.length <= max ? text : `${text.slice(0, max - 1).replace(/\s+\S*$/, '')}…`;
 
 /**

@@ -2,9 +2,19 @@
 
 Read [`docs/handover.md`](docs/handover.md) first — where things stand and what's next.
 
-Family kiosk + thermal printer. Runs on a ThinkPad X230 (Pop!_OS 24.04) with a MUNBYN ITPP098P over USB. (Hardware lineage: SP5 → SP5 LCD died May 2026 → X230. `chota.service` and the deploy pipeline don't care which box, only `/etc/hostname` does.)
+A family's home assistant: printed morning sheets, a TV board, and an agent the family messages. Runs on a Raspberry Pi 5 (`chota`, Raspberry Pi OS Lite, Debian 13) with a MUNBYN ITPP098P thermal printer over USB and a Brother A4 laser over the network. (It ran on a ThinkPad X230, `pop-os`, until November 2026; older docs still mention it.)
 
-**Status:** Phase 1 shipped. The thermal printer fires per-person briefs Mon–Fri at 06:45 (weather + bus + chores + per-kid School schedule), plus one whole-family weekend sheet Friday 18:00 (weekend calendar + volleyball fixtures). Phase 2 = autonomous agent loop — ToolLoopAgent is wired, chat-debuggable at `/admin/agent`, and **live over Telegram** (grammY bot: chat + streamed replies + on-demand prints, booted from `hooks.server.ts`); it isn't yet driving cron jobs on its own. Phase 3 = voice.
+**Status:** live. Per-person briefs print Mon–Fri at 06:45 and a whole-family weekend sheet Friday 18:00. The agent (`ToolLoopAgent`, 27 tools) answers on Telegram and WhatsApp, voice notes included, and sets reminders; `/admin/agent` is its debug chat. The living-room TV shows a board over Cast from 07:00 to 08:30. A feed reader pulls news hourly and writes short digests. Not built: family memory, scheduled asks (a job that runs the agent), a `print` tool for the agent.
+
+## Rules for every agent
+
+- **Check before done:** `bun run check && bun run test && bun run lint && bun run build`. For UI, open the page and look at it.
+- **Commit, push and deploy only when KO asks.** Add files by name, never `git add -A`. The Cast receiver deploys separately (`cast/README.md`).
+- **The Pi:** `ssh chota` for reads only. Every write on it, and any sound or print, needs KO's OK at the time.
+- **The repo is public.** Real names, school and campus names live only in `chota.config.ts`; tests and docs use `Kid1`, `Parent1`. Never print `.env` or `chota.config.ts`, or use `pgrep -fl`.
+- **Sentral is read-only.** Never call `markNewsletterAsRead`, `markHomeworkCompleted`, or the feed's `notificationRead`, `notificationUnread`, `notificationReadAndSkipArchive`, `archiveFeedItem`, `markRead`.
+- **Only one process polls Telegram, and only one links WhatsApp.** On the Mac, boot a build with `TELEGRAM_BOT_TOKEN= WHATSAPP_ENABLED= PORT=8123 bun build/index.js`.
+- Use `bun`, never npm. Copy a live database with `sqlite3 .backup`, not `cp` (WAL is on).
 
 ## Day-to-day
 
@@ -16,7 +26,7 @@ bun run lint       # prettier + eslint
 bun run build      # adapter-node → build/index.js
 ```
 
-The live dashboard runs on the kiosk box (currently a ThinkPad X230 running Pop!_OS) — reach it portless at **`http://pop-os/`** on the LAN, or **`http://pop-os.<tailnet>.ts.net/`** over Tailscale. A Caddy reverse-proxy service maps port 80 → the app on :8000, so there's no port to type. Deploy is manual SSH-from-Mac (`bun run deploy`) — see [`docs/deploy.md`](docs/deploy.md).
+The live app runs on the Pi: **`http://chota/`** on the LAN, or **`http://chota.<tailnet>.ts.net/`** over Tailscale. Caddy maps port 80 → the app on :8000, so there's no port to type. Deploy is manual SSH-from-Mac (`bun run deploy`) — see [`docs/deploy.md`](docs/deploy.md).
 
 ## First-time setup
 
@@ -49,7 +59,7 @@ chota.config.example.ts  # committed reference shape — uses placeholder names
 
 src/
   routes/                # pages (/, /clock, /weather, /lists, /morning, /print, /admin, /login)
-                         # /me/<who>: a person's phone page (docs/phone.md)
+                         # /me/<who>: a person's phone page (docs/phone.md); /tv: the board's data and preview
                          # /api: health (deploy check), print, agent, admin, sentral, ticktick
                          # /admin has sub-routes: /admin/sentral (per-kid timetable
                          # cache + manual refresh), /admin/logs (live tail of
@@ -66,6 +76,13 @@ src/
                          # beach (Randwick lifeguard surf report),
                          # quotes (kind-filtered random), clock-quotes (literary HH:MM)
     print/               # gather (brief) → model (sections) → renderers (BriefSheet/canvas/text) → snapshot + printer
+    tv/                  # the living-room TV board: screens, Cast launch (receiver in cast/)
+    decisions/           # Jev questions, criteria and thresholds as data
+    decide.ts            # the one module that calls Jev
+    userjobs.ts          # reminders made in chat (rows, not files; docs/jobs.md)
+    alerts.ts            # one alert per problem, to the admin chat
+    exa.ts               # Exa: the client, and readPage for a page's text
+    speech.ts, transcribe.ts  # say it on the speaker; voice notes to text
     jobs/                # croner-scheduled jobs (auto-discovered; one file = one job)
     agent/               # ToolLoopAgent + prompts.ts + per-tool agent wrappers
     channels/            # chat channels: router (queue, history, agent run) + telegram adapter
@@ -114,23 +131,23 @@ docs/                    # plan, deploy, printers, jobs, logging, agent, tools, 
 - [`docs/feeds.md`](docs/feeds.md) — the feed reader: AI/tech blogs, HN, Pakistan, science and kids' feeds pulled hourly, a year kept, Jev picks; the agent's `news` tool.
 - [`docs/memory.md`](docs/memory.md) — family memory design: the markdown home folder (soul, memory, project folders), its tools and git sync. Not built yet.
 - [`docs/agent.md`](docs/agent.md) — how the ToolLoopAgent is wired (shipped; live at `/admin/agent` + Telegram).
-- [`docs/telegram.md`](docs/telegram.md) — Telegram bot: chat + streaming + on-demand prints shipped (June 2026); voice still ahead.
+- [`docs/telegram.md`](docs/telegram.md) — Telegram bot: chat, streaming, voice notes, on-demand prints.
 - [`docs/phone.md`](docs/phone.md) — the phone companion app: pages under `/me`, what each shows, sign-in and reach. First page built (reminders, read-only).
 - [`docs/artifacts.md`](docs/artifacts.md) — idea: quick phone-friendly pages built from a chat ask, at `<word>.<domain>`. Not built.
 - [`docs/frame.md`](docs/frame.md) — photo frames: a A$75 Frameo frame opened with ADB, and a Pico 2 W e-ink panel that shows a PNG chota draws. Not built.
-- [`docs/spotify.md`](docs/spotify.md) — the box as a Spotify Connect speaker through Spotify Soloist; chota reads and controls it over Soloist's local WebSocket. Built, not yet on the Pi.
+- [`docs/spotify.md`](docs/spotify.md) — the box as a Spotify Connect speaker through Spotify Soloist; chota reads and controls it over Soloist's local WebSocket. The speaker is live on the Pi; chota's own client isn't connected yet (no `music` in config).
 - [`docs/audio.md`](docs/audio.md) — the box's sound: PipeWire + WirePlumber setup, the USB speaker, how chota will play sound.
-- [`docs/whatsapp.md`](docs/whatsapp.md) — WhatsApp: baileyrs as a linked device on a dedicated number, in the family group + 1-to-1. Channel built (`channels/whatsapp.ts`), tested from the Mac; on the box next.
+- [`docs/whatsapp.md`](docs/whatsapp.md) — WhatsApp: baileyrs as a linked device on a dedicated number, in the family group + 1-to-1. Live on the Pi (`channels/whatsapp.ts`).
 - [`docs/jaldi.md`](docs/jaldi.md) — working with jaldi (KO's Mac app) over Tailscale: saved content, an MCP endpoint, pings. Agreed, not built.
 - [`CHANGELOG.md`](CHANGELOG.md) — keepachangelog-style log of shipped changes; add an entry when you ship something notable.
 - [`docs/logging.md`](docs/logging.md) — LogTape structured logging: design + what shipped.
 
 ## Gotchas (learned the hard way)
 
-- **Deploy = `bun run deploy`** (SSH from the Mac over Tailscale). It runs two preflight checks — is this Mac on the tailnet, then the faster-expiring Tailscale SSH re-auth — and tells you what to approve. After it lands, `curl pop-os/api/health` (or `?format=json | jq .version`) shows the running commit — the proof the box rebuilt on your push. See [`docs/deploy.md`](docs/deploy.md).
+- **Deploy = `bun run deploy`** (SSH from the Mac over Tailscale). It runs two preflight checks — is this Mac on the tailnet, then the faster-expiring Tailscale SSH re-auth — and tells you what to approve. After it lands, `curl chota/api/health` (or `?format=json | jq .version`) shows the running commit — the proof the box rebuilt on your push. See [`docs/deploy.md`](docs/deploy.md).
 - **`auth` (the Better Auth CLI, devDep) pins `better-auth` exactly** — bump both together, or the install pulls a second better-auth copy for the CLI.
 - **Bun runs install scripts only for `package.json > trustedDependencies`** (`better-sqlite3`, `esbuild`, `usb`); `bun pm untrusted` lists the blocked ones (`protobufjs`, on purpose). A native addon missing from the list shows up as a load error at run time, not at install.
-- **`typescript` stays on 6** (7 breaks svelte-check) and **`usb` on 2** (3 untested against the printer). Pinned exactly: **`prettier-plugin-svelte` 4.1.1** (4.2 adds spaces inside inline `<span>` text, visible as gaps; still so on 3 Dec). Re-try on each update. Keep other deps current — Vercel-ecosystem especially (`ai`, `@ai-sdk/*`).
+- **Package holds (this is the one list):** **`typescript`** 6 (7 breaks svelte-check), **`usb`** 2 (3 untested against the printer), **`prettier-plugin-svelte`** exactly 4.1.1 (4.2 adds spaces inside inline `<span>` text, visible as gaps; still so on 3 Dec), **`@oxidezap/baileyrs`** 0.3 (WhatsApp; 0.4 untested). Re-try on each update. Keep other deps current — Vercel-ecosystem especially (`ai`, `@ai-sdk/*`).
 
 ## UI + tooling
 

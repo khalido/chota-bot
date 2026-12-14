@@ -3,8 +3,7 @@
 The chota agent — one `ToolLoopAgent` instance, one growing folder of typed
 tool definitions. Surfaces that need an LLM (the live Telegram handler at
 `#lib/server/telegram/`, the `/admin/agent` chat, eventually job loops) all
-import the agent from `./index.ts`. Nothing else in the repo imports `ai` or
-`zod` directly.
+import the agent from `./index.ts`. Other modules that call a model directly: `decide.ts`, `transcribe.ts`, `speech.ts`, `channels/triage.ts`, `feeds/digest.ts`, `tools/content.ts`.
 
 `tools/` here is **not** `#lib/server/tools/`. The latter is pure I/O — each
 file fetches weather, calendar, bus times etc. and returns the raw shape. The

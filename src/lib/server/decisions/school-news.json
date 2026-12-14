@@ -1,0 +1,9 @@
+{
+	"$comment": "Jev judgment on each school notice and calendar event, for the kids' printed sheets (school-news.ts). An item prints at or above `threshold`. Tuned on 25 real items, 14 Dec 2026: the ones worth printing scored 0.56 and up, the rest 0.37 and down. Tune here, not in code: an edit asks every current item again.",
+	"model": "typesafe-ai/jev",
+	"threshold": 0.5,
+	"question": {
+		"type": "boolean",
+		"instructions": "One item from a secondary school's daily notices or calendar. A busy parent gets a one-page printed sheet each morning for a secondary student, with room for one or two of these. Is this worth a line on that sheet? Yes: something that happens to a whole year group or the school, changes the usual day, or that any student could sign up for, try out for or must hand in. No: standing rules, library or loan housekeeping, regular club meetings, or anything only for a small group already chosen, such as a band, a team, one class or a support program."
+	}
+}
