@@ -123,7 +123,7 @@ Start with a button, a wake word later. The flow:
 
 1. **Press TALK** (the board's hardware button, later "hey chota"). The light or the screen goes red: listening.
 2. **Record** from the USB mic with `pw-record` (16 kHz mono) until the button is released, or a VAD hears the end.
-3. **Transcribe** with the transcriber chota already uses (Gemini through AI Gateway). `plan.md`'s Groq Whisper is out of date. The AI SDK's `experimental_streamTranscribe` could transcribe while you're still talking, so the text is ready at release; worth measuring.
+3. **Transcribe** with the transcriber chota already uses (Gemini through AI Gateway). `archive/plan.md`'s Groq Whisper is out of date. The AI SDK's `experimental_streamTranscribe` could transcribe while you're still talking, so the text is ready at release; worth measuring.
 4. **The agent answers** as a `voice` channel, with the same tools and history. In voice mode it gives two things: one short spoken line, and the detail for the screen. For the screen, a `show` tool tells the board what to display, so "what's on the calendar" puts today's calendar up and zooms to the next slot.
 5. **Speak and show at once:** the line goes through Piper on the Pi (0.3–0.4 s; ElevenLabs Flash at 0.4–1 s if Piper's voice doesn't hold up), the board renders the view. Announcements keep Gemini, where the mood matters more than the second.
 

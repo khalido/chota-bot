@@ -1,36 +1,46 @@
 # Chota
 
-_A wall kiosk + thermal printer that prints everyone in the family their own daily brief. Inspired by [thermal-printer posts on Hacker News](https://hn.algolia.com/?q=thermal+printer)._
+_A home box + thermal printer that prints everyone in the family their own daily brief. Inspired by [thermal-printer posts on Hacker News](https://hn.algolia.com/?q=thermal+printer)._
 
 Why: I realized we reached app overload - we wanted fewer devices at breakfast - but the modern work + school systems practically demand you to look at multiple apps before school/work. How do you ask a kid to put down their phone when they need to check 2 different school apps to figure out their timetable, a third for events, a fourth for bus and optionally a fifth for weather.
 
-I've been building agents for work which use tools to connect to all the things and do the boring bits - so why not for home? The photo of the initial brief explains this better than all the text below. The actual printouts are changing fast as I get user feedback, the below is already out of date (like most docs in the real world [until you setup proactive agentic workflows that is](https://youtu.be/eSP7PLTXNy8?si=sLe14ADCPyXy5hJO)!.
+I've been building agents for work which use tools to connect to all the things and do the boring bits - so why not for home? The pictures below explain this better than all the text. The actual printouts are changing fast as I get user feedback, the below is already out of date (like most docs in the real world [until you setup proactive agentic workflows that is](https://youtu.be/eSP7PLTXNy8?si=sLe14ADCPyXy5hJO)!.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/sample-brief.webp" alt="A printed morning sheet for a made-up kid called Maya: weather, school timetable, school news, today's events, to-dos, chores, shopping, a puzzle and a fact"></td>
+<td width="50%"><img src="docs/images/sample-chat.webp" alt="A made-up family group chat: a kid asks when her next volleyball game is and gets the time, court and duty; a parent sends a schedule PDF and the bot sets eight reminders"></td>
+</tr>
+</table>
+
+<p align="center"><em>A made-up family. The sheet is chota's real template (<code>/print/sample</code>); the chat shows what the agent does with its tools.</em></p>
 
 ## what it does
 
 - **daily prints** — per-person briefs Mon–Fri at 06:45, plus a whole-family weekend sheet on Friday at 18:00, fired by a cron scheduler.
 - **Live dashboard** — quote clock, useful family info
-- **Telegram bot** — ask it things, get streamed replies, print on demand
+- **Chat on Telegram and WhatsApp** — one agent in the family group and in each person's DMs: ask it things, add to lists, set reminders, print on demand. Voice notes work too.
+- **TV board** — the living-room TV shows the morning: each kid's bus and school day, weather, the day's puzzle.
 - **Tools wired in** — more to come:
 
-| Tool                     | What it does                            |
-| ------------------------ | --------------------------------------- |
-| **Google Weather**       | current conditions + 48h forecast       |
-| **Transport NSW**        | live bus times for the school run       |
-| **Google Calendar**      | the family calendar (read-only, OAuth)  |
-| **TickTick**             | shopping list + family to-do lists      |
-| **NSW DoE Sentral**      | school timetable w/ classes             |
-| **NSW school calendar**  | term dates, holidays + development days |
-| **Randwick surf report** | lifeguard beach + surf conditions       |
-| **Volleyball NSW**       | weekend fixtures + duty roster          |
-| **TMDB**                 | film & TV info                          |
-| **NASA APOD**            | NASA's astronomy photo of the day       |
+| Tool                    | What it does                            |
+| ----------------------- | --------------------------------------- |
+| **Google Weather**      | current conditions + 48h forecast       |
+| **Transport NSW**       | live bus times for the school run       |
+| **Google Calendar**     | the family calendar (read-only, OAuth)  |
+| **TickTick**            | shopping list + family to-do lists      |
+| **NSW DoE Sentral**     | school timetable w/ classes             |
+| **NSW school calendar** | term dates, holidays + development days |
+| **Local surf report**   | lifeguard beach + surf conditions       |
+| **Volleyball NSW**      | weekend fixtures + duty roster          |
+| **TMDB**                | film & TV info                          |
+| **NASA APOD**           | NASA's astronomy photo of the day       |
 
 ## hardware
 
 - **Printer** — [MUNBYN](https://pos.munbyn.com/munbyn-direct-thermal-printer-wholesale/receipt-printer/) [ITPP098P 80mm thermal printer](https://au.munbyn.com/products/munbyn-80mm-usb-receipt-printer) with [node-thermal-printer](https://github.com/Klemen1337/node-thermal-printer).
 - **Paper** — 80mm rolls, BPA and BPS free (thanks, HN, for that tip)
-- **computer** — a ThinkPad X230 running Pop!_OS (long-dead PCs revived with Linux; an earlier Surface Pro 5 whose LCD died held this role)
+- **computer** — a Raspberry Pi 5 since November 2026. Before that a ThinkPad X230 running Pop!_OS, and before that a Surface Pro 5 whose LCD died (long-dead PCs revived with Linux).
   - it's amazing how old PCs can be so slow on Windows (tried a fresh Windows reinstall first) and how fast Linux is on the same hardware.
 
 A receipt printer is fast, cheap, and the output folds into your pocket — I hadn't realised how fast and reliable a cheap one is until I actually used one. I considered my existing A4 laser (already on the network, also reliable), but A4 is too bulky and too dear for a thing you reprint every single day.
@@ -60,11 +70,13 @@ In [work AI things I build](https://khalido.dev/), now that every biz is furious
 
 ## status
 
-_November 2026, running on a Raspberry Pi 5._
+_December 2026, running on a Raspberry Pi 5._
 
 **Prints** — live. Per-person briefs on weekdays at 06:45, the family weekend sheet on Fridays at 18:00, and any brief on demand from chat.
 
-**Chat** — live on Telegram and WhatsApp: one agent with about 20 tools (calendar, lists, buses, weather and surf, school, books, films, saving links and photos, web search, the house speaker).
+**Chat** — live on Telegram and WhatsApp: one agent with over 25 tools (calendar, lists, buses, weather and surf, school, books, films, news, saving links and photos, web search, the house speaker).
+
+**News** — a feed reader pulls blogs, Hacker News and kids' science feeds every hour, picks what's worth reading and writes short digests the agent can open.
 
 **Reminders** — "remind me at 4 to leave" from chat, one-off or repeating, sent back to the chat they were made in. A read-only phone page lists each person's reminders.
 
@@ -92,7 +104,7 @@ Optional: a Telegram bot token, a WhatsApp number for the bot, and Google OAuth 
 
 **Why not a ios/android tablet?** You'd think a tablet is the obvious home for this. But then it's an Android or iOS app, and even in the age of AI they suck for running a real Node or Python server. You can't dodge having a real computer.
 
-**Does it need an X230 — couldn't this run on something tiny?** ideally it should, but some of my data-gathering requires headless browser automation — and so does my print path. Browser automation needs a real computer.
+**Couldn't this run on something tiny?** It does now: a Raspberry Pi 5. It still needs a real Linux computer rather than a microcontroller, because some of my data-gathering requires headless browser automation — and so does my print path.
 
 **Why the Vercel AI SDK?** It's provider-agnostic — Chota isn't married to one model vendor. I use Anthropic's Claude Agent SDK at work; it's genuinely powerful, but it's heavy and it ties you to Anthropic. I have also used [Gemini ADK](https://adk.dev/agents/models/google-gemini/) but I can't recommend it for small projects, they keep changing things and their docs and code aren't nimble.
 
@@ -101,3 +113,7 @@ For something like this, where _speed_ matters and model price and latency keep 
 **Can I run this for my family?** Yes — though not yet as a turnkey thing. Clone the repo, point [Codex](https://openai.com/codex/) / [Claude Code](https://claude.com/product/claude-code) / [OpenCode](https://opencode.ai/) at it, and go to town. Read [`docs/deploy.md`](docs/deploy.md) for the deploy ritual and [`CLAUDE.md`](CLAUDE.md) for the code map.
 
 It's still shaped tightly around my family's setup — I'm tempted to build a properly reusable version once the hardware choices settle. For now, treat it as a working reference.
+
+## licence
+
+GPL-3.0, see [`LICENSE`](LICENSE).

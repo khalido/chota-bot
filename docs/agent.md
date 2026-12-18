@@ -15,7 +15,7 @@
 | Default model    | a fast model (**fetch the current ID from the gateway**)                         | Speed over raw capability for a family chat bot; skills and tools carry the common tasks. Shipped value lives in `MODEL` in `agent/index.ts`. |
 | Heavy job model  | a stronger slug, dreaming/consolidation only                                     | Reasoning-heavy nightly pass; worth the cost once a day.                                                                                      |
 | Memory           | not built yet — custom JSONL tool when it lands                                  | See §Memory below for the three options + our lean.                                                                                           |
-| Sandbox          | None                                                                             | Tools are typed wrappers, not arbitrary code execution. See §Sandboxing in `plan.md`.                                                         |
+| Sandbox          | None                                                                             | Tools are typed wrappers, not arbitrary code execution. See §Sandboxing in `archive/plan.md`.                                                 |
 
 ## The one primitive: `ToolLoopAgent`
 
@@ -220,7 +220,7 @@ The AI SDK documents [three memory approaches](https://ai-sdk.dev/docs/agents/me
 }
 ```
 
-Structured records give stable IDs (clean edits), free metadata (timestamps, tags), atomic appends, and lossless tag filtering; the `content` field is still free prose. Held back from Phase 2 because nightly rewrites are the highest-corruption-risk path — settle the single-writer lock + injection boundaries first (see `plan.md` Phase 3).
+Structured records give stable IDs (clean edits), free metadata (timestamps, tags), atomic appends, and lossless tag filtering; the `content` field is still free prose. Held back from Phase 2 because nightly rewrites are the highest-corruption-risk path — settle the single-writer lock + injection boundaries first (see `archive/plan.md` Phase 3).
 
 ## Session logs for dreaming — simplified, not raw
 

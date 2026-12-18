@@ -4,7 +4,7 @@
 
 **Status: planned, pre-implementation.** A small, cool-looking USB control panel — a rotary dial + a couple of buttons + (later) a wall-mounted e-ink screen — that lets anyone walk up, spin to a choice, click, and have the thermal printer fire. No phone, no dashboard, no login. Walk-up-and-print.
 
-This doc captures the decisions so that when we build it the choices are pre-made. It mirrors the structure of [`telegram.md`](telegram.md): decisions first, alternatives second, then sketches.
+This doc captures the decisions so that when we build it the choices are pre-made. It mirrors the structure of [`telegram.md`](../telegram.md): decisions first, alternatives second, then sketches.
 
 ## What we're building
 
@@ -76,7 +76,7 @@ All buttons use internal pull-ups (`keypad` handles debounce). Encoder via `rota
 
 ### USB identity
 
-The Pico's CDC serial port shows up as `/dev/ttyACM0` (Linux) with Pico's USB VID/PID `2E8A:000A` (CircuitPython) or `2E8A:0005` (raw). chota finds the port by VID/PID match rather than a hard-coded device path, so a replug or a second ACM device doesn't break it. Confirm with `lsusb` / `ls /dev/ttyACM*` exactly as the printer IDs were confirmed (see [`printers.md`](printers.md)).
+The Pico's CDC serial port shows up as `/dev/ttyACM0` (Linux) with Pico's USB VID/PID `2E8A:000A` (CircuitPython) or `2E8A:0005` (raw). chota finds the port by VID/PID match rather than a hard-coded device path, so a replug or a second ACM device doesn't break it. Confirm with `lsusb` / `ls /dev/ttyACM*` exactly as the printer IDs were confirmed (see [`printers.md`](../printers.md)).
 
 ## Serial protocol
 
@@ -169,7 +169,7 @@ export function buildMenu(): MenuItem[]; // derives from getPrintKinds() + confi
 
 - **Debounce / re-entrancy:** the printer driver already holds a process-level mutex and throws if busy; the controller maps that to `STATUS busy`, never queues a second job, and ignores further `BTN A` while `printing`.
 - **Every transition emits a full `FRAME`** to the device (and to the web mirror), so display and logic can't drift.
-- **Logging:** one wide `event('dial', 'dial print {kind}', { kind, day, bytes })` per print via the existing LogTape helper (see [`logging.md`](logging.md)), so dial prints show up in `/admin/logs` next to the cron prints.
+- **Logging:** one wide `event('dial', 'dial print {kind}', { kind, day, bytes })` per print via the existing LogTape helper (see [`logging.md`](../logging.md)), so dial prints show up in `/admin/logs` next to the cron prints.
 
 ### Config additions
 
@@ -274,8 +274,8 @@ Phase A is the only one with no external dependency and delivers the entire logi
 
 ## Where this plugs into what exists
 
-- **Print path:** `composeImage()` + `printPng()` in [`print/`](../src/lib/server/print/) — unchanged, just a new caller.
-- **Boot/lifecycle:** mirrors `bootJobs()`/`stopJobs()` in [`scheduler.ts`](../src/lib/server/scheduler.ts), wired from `hooks.server.ts`, gated by `KIOSK`.
-- **Config:** new optional `dial` block in [`config.ts`](../src/lib/config.ts), example in `chota.config.example.ts`.
-- **Logging:** `event('dial', …)` via [`log.ts`](../src/lib/server/log.ts), visible at `/admin/logs`.
+- **Print path:** `composeImage()` + `printPng()` in [`print/`](../../src/lib/server/print/) — unchanged, just a new caller.
+- **Boot/lifecycle:** mirrors `bootJobs()`/`stopJobs()` in [`scheduler.ts`](../../src/lib/server/scheduler.ts), wired from `hooks.server.ts`, gated by `KIOSK`.
+- **Config:** new optional `dial` block in [`config.ts`](../../src/lib/config.ts), example in `chota.config.example.ts`.
+- **Logging:** `event('dial', …)` via [`log.ts`](../../src/lib/server/log.ts), visible at `/admin/logs`.
 - **Admin:** new `/admin/dial` page (simulator + live frame mirror), alongside `/admin/print`.

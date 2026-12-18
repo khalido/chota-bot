@@ -27,7 +27,7 @@ Source: [@thisischristina on X](https://x.com/thisischristina/status/20519970621
 
 Source: [github.com/travmiller/paper-console](https://github.com/travmiller/paper-console) · [design write-up](https://travismiller.design/paper-console/) · [Yanko Design coverage](https://www.yankodesign.com/2026/04/09/this-walnut-box-prints-the-news-youd-scroll-for-only-10-were-made/)
 
-The closest existing cousin of the chota box (`docs/next.md`): a thermal printer inside a walnut enclosure, one dial + one button, prints news/content on demand. Only 10 made — proof the "warm wooden appliance around a receipt printer" form factor lands with people.
+The closest existing cousin of the chota box ([`archive/next.md`](archive/next.md)): a thermal printer inside a walnut enclosure, one dial + one button, prints news/content on demand. Only 10 made — proof the "warm wooden appliance around a receipt printer" form factor lands with people.
 
 **What to steal:**
 
@@ -39,7 +39,7 @@ The closest existing cousin of the chota box (`docs/next.md`): a thermal printer
 
 ## Field notes — June 2026 research sweep
 
-Four parallel research passes (thermal-printer projects, control panels, e-ink dashboards, Pi kiosk stack) before the box build. Decision-changing items went into [`next.md`](next.md); this is the rest worth keeping.
+Four parallel research passes (thermal-printer projects, control panels, e-ink dashboards, Pi kiosk stack) before the box build. Decision-changing items went into [`archive/next.md`](archive/next.md); this is the rest worth keeping.
 
 ### Thermal printers in the field
 
@@ -153,7 +153,7 @@ User idea: small news section on dashboard + print receipt. Pull from a mix of R
 
 **Implementation when built:**
 
-- `npm i rss-parser` (already noted in plan.md as deferred)
+- `npm i rss-parser` (already noted in archive/plan.md as deferred)
 - Feed list lives in `chota.config.ts` (so forks can use local feeds)
 - `getNews(opts?)` tool: fetches all feeds in parallel, dedupes, returns top N raw items
 - `summarizeNews(items)` helper: calls Haiku with the prompt, returns `{ kidLine: string }[]`
@@ -205,7 +205,7 @@ Built — see `src/lib/server/tools/calendar.ts`. Uses `googleapis` + better-aut
 When ideas here become real:
 
 - New tools → `tools.md` (Future ideas section)
-- Print format additions → `plan.md` §Print formats
+- Print format additions → `archive/plan.md` §Print formats
 - Visual design → `weather.md` (or new per-feature design doc)
 - Schema changes → `chota.config.ts` types in `src/lib/config.ts`
 

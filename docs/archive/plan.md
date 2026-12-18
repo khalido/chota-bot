@@ -1,5 +1,7 @@
 # Chota — Build Plan
 
+> **Archived 2026-12-18.** Kept for history; see [`README.md`](README.md). Current docs are one folder up.
+
 (formerly _home-dashboard v2_)
 
 Family kiosk + thermal printer + (later) voice. **Chota** is the personality kids talk to — small but mighty, like Chota Bheem. Repo: `chota-bot`. Kiosk URL: `chota.local`.
@@ -94,7 +96,7 @@ API keys + secrets stay in `.env` (read via `$env/static/private`). `chota.confi
 
 ## Memory architecture
 
-> Memory design superseded 2026-10-15 by [`memory.md`](memory.md) (markdown home folder + git).
+> Memory design superseded 2026-10-15 by [`memory.md`](../memory.md) (markdown home folder + git).
 
 **Decided: Vercel AI SDK as sole agent runtime + JSONL memory file with structured records + nightly dreaming consolidation via atomic-swap.** Full design in `docs/agent.md`. Highlights:
 

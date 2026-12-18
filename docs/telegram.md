@@ -27,7 +27,7 @@ Hardened per a grammY-refs review (June 2026): `@grammyjs/auto-retry` on `bot.ap
 
 ## Multi-box / gift-box model (June 2026)
 
-If chota boxes are ever built for other families (see `next.md` §The box), the Telegram story scales with **zero shared infrastructure**: each box gets its own bot from BotFather, its own `TELEGRAM_BOT_TOKEN` in that box's `.env`, and its own family's chat IDs in its `chota.config.ts`. Long polling means no public URL, no tunnel, no per-box cloud component — the box only dials out.
+If chota boxes are ever built for other families (see `archive/next.md` §The box), the Telegram story scales with **zero shared infrastructure**: each box gets its own bot from BotFather, its own `TELEGRAM_BOT_TOKEN` in that box's `.env`, and its own family's chat IDs in its `chota.config.ts`. Long polling means no public URL, no tunnel, no per-box cloud component — the box only dials out.
 
 Explicitly considered and rejected: a Cloudflare Worker per box receiving webhooks. The Worker still has to deliver updates to the box, which means either the box polls the Worker (then poll Telegram directly and delete the Worker) or a cloudflared tunnel into the box (a daemon + account binding + outage surface per box). That pattern earns its keep at hundreds of bots with central filtering; not here.
 

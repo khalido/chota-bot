@@ -13,7 +13,7 @@ Python sandbox. **Not imported by the SvelteKit app.** Empty by default.
 - Python 3.14+. Baseline deps: `httpx`, `typer`, `python-dotenv`. Already installed.
 - Add per-script deps with `uv add <pkg>` — don't pre-install heavy stuff.
 - **Do not import anything in here from the SvelteKit app.** This folder is a sandbox.
-- If a Python module becomes load-bearing for the kiosk, extract it as a sidecar service in a sibling directory (`enphase-svc/` etc.) — see `docs/plan.md` §"Single repo, single language".
+- If a Python module becomes load-bearing for the kiosk, extract it as a sidecar service in a sibling directory (`enphase-svc/` etc.) — see `docs/archive/plan.md` §"Single repo, single language".
 
 ## CLI tool conventions
 

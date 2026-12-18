@@ -43,7 +43,7 @@ uv run bus_cli.py next --format json
 
 - **Reading upstream source while porting an API to TS** — `uv add <pkg>`, then read `.venv/lib/.../site-packages/<pkg>/` (faster than docs)
 - **Debugging by comparison** — quick Python version of a TS tool to A/B inputs
-- **Earning a sidecar** — if a Python module becomes load-bearing, extract it as a sibling service (`enphase-svc/` etc.) per `docs/plan.md` §"Single repo, single language"
+- **Earning a sidecar** — if a Python module becomes load-bearing, extract it as a sibling service (`enphase-svc/` etc.) per `docs/archive/plan.md` §"Single repo, single language"
 - **Building agent CLIs** — typer-based scripts the agent shells out to
 
 ## Don't import this from the SvelteKit app

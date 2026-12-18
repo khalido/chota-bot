@@ -1,6 +1,6 @@
 # Family memory — the home folder
 
-**Status: design, not built (2026-10-15).** Replaces the JSONL memory plan (`data/memory/family.jsonl`) in [`agent.md`](agent.md) §Memory and [`plan.md`](plan.md). The dreaming pass and the "soul + memory define the agent" principle carry over.
+**Status: design, not built (2026-10-15).** Replaces the JSONL memory plan (`data/memory/family.jsonl`) in [`agent.md`](agent.md) §Memory and [`archive/plan.md`](archive/plan.md). The dreaming pass and the "soul + memory define the agent" principle carry over.
 
 ## The idea
 

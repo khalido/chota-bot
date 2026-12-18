@@ -1,0 +1,215 @@
+<!-- Source for docs/images/sample-chat.webp: a made-up family chat. Remake: open at 540px wide by 1010 high, scale 2, screenshot, cwebp -q 86. -->
+<!doctype html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<style>
+			html,
+			body {
+				margin: 0;
+			}
+			body {
+				width: 540px;
+				height: 1010px;
+				display: grid;
+				place-items: center;
+				font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+				background:
+					radial-gradient(ellipse at 50% 0%, #fff7e8 0%, transparent 55%),
+					linear-gradient(160deg, #e9dcc6 0%, #d8c6a8 55%, #c9b393 100%);
+			}
+			.phone {
+				width: 430px;
+				height: 930px;
+				border-radius: 64px;
+				background: #111;
+				padding: 14px;
+				box-shadow:
+					0 30px 60px rgba(70, 40, 10, 0.35),
+					inset 0 0 0 2px #333;
+			}
+			.screen {
+				height: 100%;
+				border-radius: 52px;
+				background: #f4f1ea;
+				overflow: hidden;
+				display: flex;
+				flex-direction: column;
+			}
+			.top {
+				padding: 20px 26px 14px;
+				background: #fffdf8;
+				border-bottom: 1px solid #e6e0d4;
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				padding-top: 58px;
+				position: relative;
+			}
+			.top::before {
+				content: '';
+				position: absolute;
+				top: 16px;
+				left: 50%;
+				transform: translateX(-50%);
+				width: 120px;
+				height: 32px;
+				border-radius: 20px;
+				background: #111;
+			}
+			.av {
+				width: 40px;
+				height: 40px;
+				border-radius: 50%;
+				background: #1c1c1e;
+				color: #fff;
+				display: grid;
+				place-items: center;
+				font:
+					700 17px ui-monospace,
+					Menlo,
+					monospace;
+			}
+			.name {
+				font-weight: 650;
+				font-size: 17px;
+			}
+			.sub {
+				font-size: 13px;
+				color: #8a8478;
+			}
+			.msgs {
+				flex: 1;
+				justify-content: flex-end;
+				padding: 18px 16px;
+				display: flex;
+				flex-direction: column;
+				gap: 8px;
+				font-size: 15.5px;
+				line-height: 1.38;
+			}
+			.m {
+				max-width: 78%;
+				padding: 9px 13px;
+				border-radius: 20px;
+				box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06);
+			}
+			.me {
+				align-self: flex-end;
+				background: #2f6fde;
+				color: #fff;
+				border-bottom-right-radius: 6px;
+			}
+			.bot {
+				align-self: flex-start;
+				background: #fff;
+				color: #1d1b18;
+				border-bottom-left-radius: 6px;
+			}
+			.bar {
+				margin: 0 14px 30px;
+				padding: 11px 16px;
+				border-radius: 22px;
+				background: #fffdf8;
+				border: 1px solid #e3dccf;
+				color: #a39c8f;
+				font-size: 15px;
+			}
+			.who {
+				font-size: 12px;
+				font-weight: 650;
+				margin-bottom: 2px;
+				opacity: 0.8;
+			}
+			.bot .who {
+				color: #a2541b;
+			}
+			.day {
+				align-self: center;
+				font-size: 12px;
+				color: #8a8478;
+				margin: 6px 0;
+			}
+			.file {
+				display: flex;
+				gap: 10px;
+				align-items: center;
+			}
+			.pdf {
+				width: 36px;
+				height: 44px;
+				border-radius: 6px;
+				background: #fff;
+				color: #c2342c;
+				font: 800 11px system-ui;
+				display: grid;
+				place-items: center;
+				flex: none;
+			}
+			.fn {
+				font-weight: 600;
+			}
+			.fs {
+				font-size: 12.5px;
+				opacity: 0.85;
+			}
+			b {
+				font-weight: 650;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="phone">
+			<div class="screen">
+				<div class="top">
+					<div class="av">C</div>
+					<div>
+						<div class="name">The Parks</div>
+						<div class="sub">Mom, Dad, Maya, Leo, Chota</div>
+					</div>
+				</div>
+				<div class="msgs">
+					<div class="day">Thursday</div>
+					<div class="m me">
+						<div class="who">Maya</div>
+						@chota when's my next volleyball game?
+					</div>
+					<div class="m bot">
+						<div class="who">Chota</div>
+						<b>Saturday 9:40am</b>, Court 3 at the Sports Center, against the Wildcats (#2 on the
+						ladder). Your team has duty at 11:10 too, so it's a long morning. Sunny, 63F.
+					</div>
+					<div class="day">Friday</div>
+					<div class="m me">
+						<div class="who">Mom</div>
+						<div class="file">
+							<div class="pdf">PDF</div>
+							<div>
+								<div class="fn">Winter season schedule.pdf</div>
+								<div class="fs">14 pages</div>
+							</div>
+						</div>
+					</div>
+					<div class="m me">
+						<div class="who">Mom</div>
+						@chota can you sort Leo's games from this?
+					</div>
+					<div class="m bot">
+						<div class="who">Chota</div>
+						Leo's team plays <b>8 games</b>, Saturdays from Jan 10 to Feb 28, all at the Sports
+						Center. Want a reminder the Friday before each, at 7pm, to pack his kit?
+					</div>
+					<div class="m me">
+						<div class="who">Mom</div>
+						yes please
+					</div>
+					<div class="m bot">
+						<div class="who">Chota</div>
+						Done: 8 reminders in this chat. The first is Fri Jan 9, 7pm.
+					</div>
+				</div>
+				<div class="bar">Message</div>
+			</div>
+		</div>
+	</body>
+</html>

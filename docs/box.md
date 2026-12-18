@@ -1,6 +1,6 @@
 # The chota box
 
-The Pi 5 counter-top box: thermal printer, a control deck of dials and a big PRINT button, a lid screen, speakers, a mic array and a camera. One power cord. This is the hardware plan; [`next.md`](next.md) has the overall direction, [`notes/pi5-readiness.md`](notes/pi5-readiness.md) the RAM/CPU budget and verified screen picks.
+The Pi 5 counter-top box: thermal printer, a control deck of dials and a big PRINT button, a lid screen, speakers, a mic array and a camera. One power cord. This is the hardware plan; [`archive/next.md`](archive/next.md) has the overall direction, [`notes/pi5-readiness.md`](archive/pi5-readiness.md) the RAM/CPU budget and verified screen picks.
 
 ## Status (2026-10-15)
 
@@ -48,7 +48,7 @@ Ordered 11 Jun 2026 (Core Electronics order #1000690836, express post): **Raspbe
 
 The Pi deltas only — from step 4 on, [`deploy.md`](deploy.md) §First-time bootstrap (or `deploy/bootstrap.sh`) is already written for a fresh box and applies as-is.
 
-1. **Flash the SD** with Raspberry Pi Imager on the Mac: Pi 5 → Raspberry Pi OS **Lite (64-bit)** → ⚙️ pre-config: hostname **`chota`** (finally matching plan.md's original `chota.local`; portless URL becomes `http://chota/`), user `ko`, home Wi-Fi creds, paste the Mac's SSH public key, locale/timezone `Australia/Sydney`. No monitor or keyboard ever needed.
+1. **Flash the SD** with Raspberry Pi Imager on the Mac: Pi 5 → Raspberry Pi OS **Lite (64-bit)** → ⚙️ pre-config: hostname **`chota`** (finally matching archive/plan.md's original `chota.local`; portless URL becomes `http://chota/`), user `ko`, home Wi-Fi creds, paste the Mac's SSH public key, locale/timezone `Australia/Sydney`. No monitor or keyboard ever needed.
 2. **Clip on the Active Cooler before first boot** (push-pins into the two board holes, fan cable to the FAN header between the USB ports and the GPIO pins).
 3. Boot, wait ~90s, `ssh ko@chota.local`.
 4. **Box baseline:** `sudo apt update && sudo apt full-upgrade`; install Tailscale (curl script) and **Bun** (`curl -fsSL https://bun.sh/install | bash`; `chota.service` runs `~/.bun/bin/bun`). No Node: `ln -s ~/.bun/bin/bun ~/.bun/bin/node` so node-shebang CLIs (agent-browser's launcher) run on Bun (`bootstrap.sh` does this). Globals: `bun add -g agent-browser @anthropic-ai/sandbox-runtime`; run one print screenshot and one Sentral login by hand before trusting them (srt also needs `apt install bubblewrap socat`). Update the `chota` SSH alias in the Mac's `~/.ssh/config` to the new host.

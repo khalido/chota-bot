@@ -1,6 +1,8 @@
 # What next
 
-Direction + near-term plan, as of June 2026. This supersedes the scattered idea lists for "what do we actually do next" — the archives are still worth mining: [`plan.md`](plan.md) §Phase roadmap + §v3 candidates, [`tools.md`](tools.md) §Future ideas, [`audit-2026-05.md`](notes/audit-2026-05.md) §Future Plans + §Useful Feature Ideas, [`inspiration.md`](inspiration.md).
+> **Archived 2026-12-18.** Kept for history; see [`README.md`](README.md). Current docs are one folder up.
+
+Direction + near-term plan, as of June 2026. This supersedes the scattered idea lists for "what do we actually do next" — the archives are still worth mining: [`plan.md`](plan.md) §Phase roadmap + §v3 candidates, [`tools.md`](../tools.md) §Future ideas, [`audit-2026-05.md`](audit-2026-05.md) §Future Plans + §Useful Feature Ideas, [`inspiration.md`](../inspiration.md).
 
 ## The direction shift (June 2026)
 
@@ -13,7 +15,7 @@ Phase 1 shipped and the lesson is in: **the print is the product, the dashboard 
 
 ## Hardware plan
 
-Moved to [`box.md`](box.md): the Pi 5 migration, the counter-top box (screens, deck, printer bay), panel software, and what changed since June.
+Moved to [`box.md`](../box.md): the Pi 5 migration, the counter-top box (screens, deck, printer bay), panel software, and what changed since June.
 
 ## Software shortlist
 
@@ -36,11 +38,11 @@ From a code review of the agent tools and print pipeline, plus a look at what pe
 **Agent tools, in order:**
 
 1. ~~`bus`, `ticktick_add` (with a `due` date for the buying list), `chores`, calendar `search`~~ — built 2026-10-16. `school_day` and `school_dates` too. `ticktick_done` ticks items off by title (built 2026-10-16).
-2. **Personal layer** — per-person prompt files so chota can take over KO's yaad bot ([`memory.md`](memory.md) §Prompt layers). yaad's other pieces KO uses: reminders/scheduled jobs (the biggest gap), a dated personal stream with todos, saved links and content, news feeds, morning briefing.
+2. **Personal layer** — per-person prompt files so chota can take over KO's yaad bot ([`memory.md`](../memory.md) §Prompt layers). yaad's other pieces KO uses: reminders/scheduled jobs (the biggest gap), a dated personal stream with todos, saved links and content, news feeds, morning briefing.
    - **From yaad's code (survey 2026-10-16, `~/code/yaad/yaad/`):** tool reactions (`agent/hooks.py` TOOL_EMOJIS; built for WhatsApp in `channels/reactions.ts`); voice notes → Gemini transcript as `[voice note] …` and photos → a Gemini description plus caption (`webhooks/media.py`); `/start` asks for the Telegram contact so a Telegram user maps to their phone, one identity across channels (`webhooks/telegram.py:190`); replying to an old bot message pulls that message's context back in (`_resolve_reply_context`); a leading `.` logs a diary line with no agent call (`commands.py:33`); a 4am admin health digest (`jobs/health.py`); per-call cost logging with `/costs` (`agent/core.py:68`); agent-created reminder jobs, each run as a fresh agent turn and delivered on the person's channel with fallback (`jobs/user_jobs.py`).
-3. **Reactions and the group gate** — [`whatsapp.md`](whatsapp.md) §How it fits chota.
-4. **Artifacts** — quick phone-friendly pages built from a chat ask, published at `<word>.<domain>`, one-time-token login. Idea: [`artifacts.md`](artifacts.md).
-5. **`print`** — see [`agent.md`](agent.md) §Channels, commands and actions.
+3. **Reactions and the group gate** — [`whatsapp.md`](../whatsapp.md) §How it fits chota.
+4. **Artifacts** — quick phone-friendly pages built from a chat ask, published at `<word>.<domain>`, one-time-token login. Idea: [`artifacts.md`](../artifacts.md).
+5. **`print`** — see [`agent.md`](../agent.md) §Channels, commands and actions.
 6. **Errors and staleness as data** (calendar, bus and list-add now return `{ error }`). `getWeather()` throws straight into a tool-error (only the beach call is caught, `agent/tools/weather.ts:22`); return `{ error }` instead. Add `asOf`/`stale` from the planned `withTtl` cache.
 7. **Output nits:** calendar dates need an ISO `ymd` (today "Thu 21 May", no year); cap `query` results; units in names (`waveHeight` → `waveHeightM`); one summary per domain, not three; tmdb `year` + 2–3 alternatives.
 8. **Prompt:** ~~bullet lists allowed (one level)~~ done; split the five-rules-in-one search bullet; say the snapshot shows the first 5 items.
@@ -49,14 +51,14 @@ From a code review of the agent tools and print pipeline, plus a look at what pe
 
 - **Say when a source failed.** `gatherBrief` turns failures into empty sections, so an empty TODAY on a bad morning reads as a free day. One footer line ("calendar unavailable") when a leg failed.
 - **Missing weather prints as 0** (`weather.ts:124`) — print "--".
-- ~~Jobs that partly fail report ok~~ fixed. A missed 06:45 raises an alert (`job-check`); no automatic reprint, see [`jobs.md`](jobs.md) § Missed runs.
+- ~~Jobs that partly fail report ok~~ fixed. A missed 06:45 raises an alert (`job-check`); no automatic reprint, see [`jobs.md`](../jobs.md) § Missed runs.
 - **One-line additions that earn their space:** bins / "bring X" from the calendar, rain or sports-kit nudges (extend Sentral's "Take sports stuff!"), overdue kid tasks first.
 - **Paper length:** each sheet prints the full chores rota and shopping list. Own chores only on personal sheets is a trim to try — KO's call, since it changes a design the family likes.
 - The reviewer advises against an agent closing line (shortlist #9 above); decide before building it.
 
 **Pushes**, ranked by usefulness for the effort:
 
-1. **Morning family-group message** — [`whatsapp.md`](whatsapp.md) §The morning message. Only what changes someone's day; silent when there's nothing.
+1. **Morning family-group message** — [`whatsapp.md`](../whatsapp.md) §The morning message. Only what changes someone's day; silent when there's nothing.
 2. **Threshold pings to one person** — "leave now, 501 in 6 min", "rain at pickup". Existing bus and weather data plus a job; only when a threshold trips.
 3. **Capture from chat** — "Kid2 has ballet Thursday 4pm" → calendar draft, "we're out of milk" → list. Confirm before writing; answer only when addressed.
 4. **School notices in** — forward an email or photo → calendar drafts + a "bring X" line on that kid's sheet. Untrusted content: read-only tools while parsing.

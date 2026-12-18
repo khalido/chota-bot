@@ -1,0 +1,111 @@
+<!-- Staging for docs/images/sample-brief.webp. Remake: screenshot /print/sample at 576px wide, scale 2, as sheet.png next to this file; open this page at 1000px wide, scale 1.5; screenshot; cwebp -q 86. sheet.png is not committed. -->
+<!doctype html>
+<html>
+	<head>
+		<style>
+			html,
+			body {
+				margin: 0;
+			}
+			body {
+				width: 1000px;
+				height: 1762px;
+				background:
+					radial-gradient(ellipse at 50% 0%, #fff7e8 0%, transparent 55%),
+					linear-gradient(160deg, #e9dcc6 0%, #d8c6a8 55%, #c9b393 100%);
+				position: relative;
+				overflow: hidden;
+				font-family: system-ui;
+			}
+			body::after {
+				content: '';
+				position: absolute;
+				inset: 0;
+				opacity: 0.09;
+				mix-blend-mode: multiply;
+				background:
+					repeating-linear-gradient(92deg, rgba(120, 80, 40, 0.35) 0 2px, transparent 2px 9px),
+					repeating-linear-gradient(88deg, rgba(90, 60, 30, 0.25) 0 1px, transparent 1px 23px);
+			}
+			.printer {
+				position: absolute;
+				left: 50%;
+				top: 40px;
+				transform: translateX(-50%);
+				width: 760px;
+				height: 150px;
+				border-radius: 38px;
+				background: linear-gradient(180deg, #3a3a3c, #1c1c1e 70%, #141416);
+				box-shadow:
+					0 24px 40px rgba(60, 35, 10, 0.35),
+					inset 0 2px 0 rgba(255, 255, 255, 0.12);
+				z-index: 3;
+			}
+			.printer::before {
+				content: '';
+				position: absolute;
+				left: 70px;
+				right: 70px;
+				bottom: 26px;
+				height: 12px;
+				border-radius: 6px;
+				background: #050505;
+				box-shadow: inset 0 3px 6px #000;
+			}
+			.led {
+				position: absolute;
+				right: 46px;
+				top: 34px;
+				width: 12px;
+				height: 12px;
+				border-radius: 50%;
+				background: #7dff9a;
+				box-shadow: 0 0 12px #7dff9a;
+			}
+			.brand {
+				position: absolute;
+				left: 46px;
+				top: 28px;
+				color: #8e8e93;
+				font:
+					600 18px/1 ui-monospace,
+					Menlo,
+					monospace;
+				letter-spacing: 0.3em;
+			}
+			.receipt {
+				position: absolute;
+				left: 50%;
+				top: 168px;
+				width: 600px;
+				transform: translateX(-50%) rotate(-1.2deg);
+				transform-origin: top center;
+				z-index: 2;
+				filter: drop-shadow(0 18px 22px rgba(70, 40, 10, 0.35))
+					drop-shadow(0 2px 3px rgba(70, 40, 10, 0.25));
+			}
+			.paper {
+				background: #fbf9f4;
+				padding: 52px 12px 40px;
+				-webkit-mask:
+					linear-gradient(#000, #000) top/100% calc(100% - 14px) no-repeat,
+					conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom/18px
+						14px repeat-x;
+				background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.1), transparent 40px);
+			}
+			.paper img {
+				width: 576px;
+				display: block;
+				margin: 0 auto;
+				mix-blend-mode: multiply;
+				filter: grayscale(1) contrast(1.08);
+			}
+		</style>
+	</head>
+	<body>
+		<div class="printer"><span class="brand">CHOTA</span><span class="led"></span></div>
+		<div class="receipt">
+			<div class="paper"><img src="sheet.png" /></div>
+		</div>
+	</body>
+</html>
