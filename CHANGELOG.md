@@ -11,6 +11,7 @@ Categories: `Added` `Changed` `Fixed` `Security` `Removed` `Deprecated`.
 
 ### Added
 
+- **Tutor:** say "teach me", "quiz me" or "help me learn" and chota tutors by asking questions, one per message, with a short progress map, and picks up where you left off days later. Our WhatsApp version of [Jane Street's Socratic tutor](https://github.com/janestreet/agent_skills/blob/master/socratic-tutor/SKILL.md). It's the first of chota's skills: instruction sets switched on for one chat (`agent/skills/`).
 - **Admin, redesigned:** one bar across every admin page, with a red dot on a tab when something there needs you, built from shadcn-svelte parts.
   - **Overview** opens on what needs a parent (open alerts, calendar cards waiting for a 👍, a deploy that's behind), what runs next, how recently each source refreshed, whether WhatsApp and Telegram are connected, today's chat and AI spend, and the box.
   - **Jobs** is one table, failing first, with each job's schedule in words, its last 12 runs and **Run now** for jobs that only fetch or check.

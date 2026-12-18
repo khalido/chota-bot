@@ -132,14 +132,18 @@ The user always talks to the **main** agent; it can delegate to a subagent that 
 - **Today:** "agent-as-tool" — a tool whose `execute` runs a second `ToolLoopAgent.generate()` and returns its summary (~20 lines). (v7 ships native subagents; not adopted yet — see Gotchas.)
 - **v7 (the plan):** the AI SDK's native [subagents](https://ai-sdk.dev/v7/docs/agents/subagents) primitive. **We'll wait for v7-beta to mature, then upgrade and roll subagents out on v7** — same shape, less hand-rolling.
 
-## Skills — deferred, format decided
+## Skills (built 18 Dec 2026)
 
-Skills are markdown **procedures/knowledge** the agent loads on demand — distinct from tools (typed functions). The AI SDK has **no native skills** concept (it's a higher layer — [eve](https://vercel.com/eve), Claude's harness); our `ToolLoopAgent` is where we'd wire it. Researched against eve + the [agentskills.io](https://agentskills.io) spec; decided shape:
+Skills are markdown instructions the agent switches on for one chat, distinct from tools (typed functions). The AI SDK's `skills` setting exists only on `HarnessAgent` (a coding harness in a sandbox) and in [eve](https://eve.dev); `ToolLoopAgent` has none, so chota does the small part it needs in `agent/skills.ts`.
 
-- **Stage 1 (first):** flat `agent/skills/<name>.md` — frontmatter `description` (the trigger hint, listed in the system prompt) + a markdown body. Identity = filename. A `load_skill` tool returns the body (frontmatter stripped). Cache-friendly: only names + descriptions sit in the prompt; bodies load on demand. No sandbox — FS reads.
-- **Stage 2:** graduate to `skills/<name>/SKILL.md` + `references/*.md` (pulled on demand) when a skill grows.
-- **Stage 3 — `scripts/` deferred.** Skill scripts need a sandbox/bash runtime (both agentskills.io and eve assume one; eve never auto-runs them). Not appropriate for a family kiosk now; **revisit in the v7 era** (interesting sandbox products are emerging). The loader ignores `scripts/` if present.
-- Skills mostly belong to the **main** conversational agent; single-purpose job agents are prompt-driven. **Skip:** TS/module skills, dynamic skills, `allowed-tools` enforcement, per-agent scoping.
+- **Format:** `agent/skills/<name>/SKILL.md` with a `name` and `description` header, the [agentskills.io](https://agentskills.io) shape, so a skill moves to another agent unchanged. Files are bundled at build (`import.meta.glob`); a broken header fails at start.
+- **In the prompt:** every call lists the skills, one line each. When a chat has one switched on, its full text and its saved notes go into that chat's prompt, and only that chat's.
+- **The `skill` tool:** `start` (returns the instructions, and switches the skill on for the chat), `save` (the skill's notes, up to 2,000 characters, replacing the last), `stop`. The chat comes from the call (`sessionId`), never from the model. State lives in `chat_skill`, one row per chat, so a skill carries over days.
+- **Not built:** `references/` files, `scripts/` (need a sandbox), per-person skills.
+
+### socratic-tutor
+
+`skills/socratic-tutor/SKILL.md` is chota's version of Jane Street's Socratic tutor (MIT), rewritten for kids on WhatsApp: one question per message, 2–3 placement questions, levels 0–3, a short progress map, "just tell me", review without warning, and pick up where they left off days later. It starts only on "teach me", "quiz me", "help me learn"; a plain question gets a plain answer. Jane Street keeps updating the original, so check it now and then for ideas worth bringing over: [janestreet/agent_skills · socratic-tutor](https://github.com/janestreet/agent_skills/blob/master/socratic-tutor/SKILL.md).
 
 ## Tools — current shape (v7)
 

@@ -22,6 +22,7 @@ import { ToolLoopAgent, type InferAgentUIMessage } from 'ai';
 import { event } from '#lib/server/log.ts';
 import { answerWhenDone, QUIET_TOOLS, STOP_WHEN, TURN_TIMEOUT } from './loop';
 import { buildSystemPrompt } from './prompts';
+import { skillsBlock } from './skills';
 import { turnStats } from './turns';
 import { weatherTool } from './tools/weather';
 import { calendarTool } from './tools/calendar';
@@ -44,6 +45,7 @@ import { announceTool } from './tools/speech';
 import { scheduleTool } from './tools/schedule';
 import { airconTool, homeStatusTool } from './tools/home';
 import { tvTool } from './tools/tv';
+import { skillTool } from './tools/skill';
 
 export {
 	changedSomething,
@@ -78,7 +80,14 @@ export const chotaAgent = new ToolLoopAgent({
 		.optional(),
 	prepareCall: async ({ options, ...settings }) => ({
 		...settings,
-		instructions: await buildSystemPrompt(),
+		// The skills list, and the chat's active skill with its notes (./skills.ts).
+		// A quiet turn can't call the skill tool, so it gets no skills block.
+		instructions: [
+			await buildSystemPrompt(),
+			options?.asker?.quiet ? '' : skillsBlock(options?.sessionId)
+		]
+			.filter(Boolean)
+			.join('\n\n'),
 		toolsContext: {
 			save: { asker: options?.asker },
 			saved: { asker: options?.asker },
@@ -88,7 +97,8 @@ export const chotaAgent = new ToolLoopAgent({
 			schedule: { asker: options?.asker },
 			calendar_add: { asker: options?.asker },
 			aircon: { asker: options?.asker },
-			tv: { asker: options?.asker }
+			tv: { asker: options?.asker },
+			skill: { sessionId: options?.sessionId, isDM: options?.asker?.isDM }
 		},
 		// A quiet turn gets the list tools only (see QUIET_TOOLS).
 		...(options?.asker?.quiet ? { activeTools: [...QUIET_TOOLS] } : {}),
@@ -109,7 +119,8 @@ export const chotaAgent = new ToolLoopAgent({
 		calendar_add: {},
 		schedule: {},
 		aircon: {},
-		tv: {}
+		tv: {},
+		skill: {}
 	},
 	tools: {
 		weather: weatherTool,
@@ -138,6 +149,7 @@ export const chotaAgent = new ToolLoopAgent({
 		home_status: homeStatusTool,
 		aircon: airconTool,
 		tv: tvTool,
+		skill: skillTool,
 		// AI Gateway's own web tools — work with any model (see tools/web.ts).
 		web_search: webSearchTool,
 		web_fetch: webFetchTool

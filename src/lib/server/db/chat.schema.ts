@@ -70,3 +70,17 @@ export const chatMessage = sqliteTable(
 		index('chat_message_turn_idx').on(t.turnId)
 	]
 );
+
+/**
+ * A skill switched on for one chat (`agent/skills/`), with what it has saved:
+ * the tutor's topic, levels and notes. One row per session; it lasts until the
+ * skill stops it, so a session can carry over days.
+ */
+export const chatSkill = sqliteTable('chat_skill', {
+	sessionId: text('session_id').primaryKey(),
+	skill: text('skill').notNull(),
+	/** The skill's own notes, written by the model through the `skill` tool. */
+	state: text('state').notNull().default(''),
+	startedAt: integer('started_at', { mode: 'timestamp_ms' }).notNull().$defaultFn(now),
+	updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull().$defaultFn(now)
+});

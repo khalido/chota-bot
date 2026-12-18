@@ -22,6 +22,12 @@
 	/** "Ask as": empty = you, as the debug chat always was. */
 	let asName = $state('');
 	let asGroup = $state(false);
+	/**
+	 * This page's own chat id, so a skill such as the tutor carries over turns.
+	 * New on Clear. Not `crypto.randomUUID()`: that needs https, and the LAN address is http.
+	 */
+	const newId = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+	let sessionId = $state(newId());
 
 	function handleSubmit(event: SubmitEvent) {
 		event.preventDefault();
@@ -29,7 +35,12 @@
 		if (!trimmed || chat.status === 'streaming' || chat.status === 'submitted') return;
 		chat.sendMessage(
 			{ text: trimmed },
-			{ body: asName || asGroup ? { as: { name: asName || undefined, group: asGroup } } : {} }
+			{
+				body: {
+					sessionId,
+					...(asName || asGroup ? { as: { name: asName || undefined, group: asGroup } } : {})
+				}
+			}
 		);
 		input = '';
 	}
@@ -108,7 +119,10 @@
 						{:else}
 							<button
 								type="button"
-								onclick={() => (chat.messages = [])}
+								onclick={() => {
+									chat.messages = [];
+									sessionId = newId();
+								}}
 								disabled={chat.messages.length === 0}
 								class="rounded-md px-3 py-1.5 text-sm font-medium text-slate-500 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40 dark:text-neutral-500 dark:hover:text-neutral-300"
 							>

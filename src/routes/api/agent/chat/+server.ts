@@ -21,6 +21,8 @@ const MAX_MESSAGES = 100;
 export const POST: RequestHandler = async ({ request }) => {
 	const body = (await request.json().catch(() => null)) as {
 		messages?: unknown[];
+		/** One per open test-chat page, so a skill (the tutor) can carry over turns. */
+		sessionId?: string;
 		/** "Ask as": who the test message is from, and whether it's the group. */
 		as?: { name?: string; group?: boolean };
 	} | null;
@@ -40,6 +42,10 @@ export const POST: RequestHandler = async ({ request }) => {
 
 	return createAgentUIStreamResponse({
 		agent: chotaAgent,
-		uiMessages: messages
+		uiMessages: messages,
+		// Prefixed so a test chat's skill row can never be a family chat's.
+		...(typeof body?.sessionId === 'string' && /^[\w-]{8,64}$/.test(body.sessionId)
+			? { options: { sessionId: `admin:${body.sessionId}` } }
+			: {})
 	});
 };
