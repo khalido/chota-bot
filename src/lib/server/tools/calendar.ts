@@ -194,7 +194,14 @@ export interface EventToAdd {
 /** Calendar access is read-only until someone signs in again with the wider scope. */
 export class NeedsSignIn extends Error {}
 
-const WRITE_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
+/** Google's answer when the sign-in lacks the calendar.events permission. */
+export function isPermissionError(err: unknown): boolean {
+	const e = err as { code?: number; status?: number; message?: string };
+	return (
+		(e?.code === 403 || e?.status === 403) &&
+		/insufficient|scope|permission/i.test(e?.message ?? '')
+	);
+}
 
 /**
  * Add one event to the family calendar. Returns `'added'`, or `'exists'` when
@@ -204,12 +211,6 @@ const WRITE_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
 export async function insertEvent(e: EventToAdd): Promise<'added' | 'exists'> {
 	const calendarId = getConfig().calendar?.id;
 	if (!calendarId) throw new Error('Set calendar.id in chota.config.ts.');
-	const rows = await db.select().from(account).where(eq(account.providerId, 'google')).limit(1);
-	if (!rows[0]?.scope?.split(/[ ,]/).includes(WRITE_SCOPE)) {
-		throw new NeedsSignIn(
-			'chota can only read the calendar. A parent needs to sign in again at /login.'
-		);
-	}
 	const accessToken = await getStoredGoogleToken();
 	if (!accessToken) throw new NeedsSignIn('No Google account connected. Sign in at /login.');
 	const client = new OAuth2Client();
@@ -241,6 +242,12 @@ export async function insertEvent(e: EventToAdd): Promise<'added' | 'exists'> {
 			(err as { status?: number }).status === 409
 		)
 			return 'exists';
+		// Asked, not pre-checked: better-auth leaves the stored scope as it was at
+		// the first sign-in, so the row says read-only after a wider re-consent.
+		if (isPermissionError(err))
+			throw new NeedsSignIn(
+				'chota can only read the calendar. A parent needs to sign in again at /login.'
+			);
 		throw err;
 	}
 }

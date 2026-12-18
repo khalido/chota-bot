@@ -29,6 +29,21 @@ import { sydneyDateLong, sydneyHHMM, sydneyTimeCompact, sydneyYMD } from '#lib/t
 
 const log = logger('agent/prompts');
 
+/**
+ * Added to a kid's turn, in a direct message or a group: shorter and plainer
+ * than for a parent, pitched at their age. They get every tool; this only
+ * shapes the answer.
+ */
+export function kidHint(name: string, born: number | undefined, now = new Date()): string {
+	const age = born ? `, about ${now.getFullYear() - born}` : '';
+	return (
+		`[${name}${age} is a kid. Keep it short, friendly and at their level: answer what they asked, ` +
+		'with no extra suggestions or offers. Use tools and web search as needed, and keep what you pass on ' +
+		'family-friendly: leave out anything adult or scary, and say so if nothing suitable turned up. ' +
+		'A film or show: what it is, the rating, and one line on what reviewers think.]'
+	);
+}
+
 /** Added to a group turn: kids read the family group, so answers stay short and plain. */
 export const GROUP_HINT =
 	'[Family group chat, kids included: answer in 1–3 short lines a 10-year-old follows.]';

@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('#lib/server/log.ts', () => import('#lib/server/log.mock.ts'));
 vi.mock('#lib/server/config.ts', () => ({
-	isParent: (name: string) => name === 'Parent1'
+	findMember: (name: string) =>
+		['Parent1', 'Kid1'].includes(name)
+			? { name, role: name === 'Kid1' ? 'kid' : 'parent' }
+			: undefined
 }));
 
 const power = vi.fn();
@@ -72,12 +75,13 @@ describe('aircon', () => {
 		});
 	});
 
-	it('changes only for a parent, never on a quiet turn', async () => {
+	it('changes for anyone in the family, never on a quiet turn', async () => {
 		expect(refuseAc(asker('Parent1'))).toBeUndefined();
-		expect(refuseAc(asker('Kid1'))).toMatch(/parent/);
+		expect(refuseAc(asker('Kid1'))).toBeUndefined();
+		expect(refuseAc(asker('Stranger'))).toMatch(/family/);
 		expect(refuseAc(asker('Parent1', { quiet: true }))).toBeDefined();
 		expect(refuseAc(undefined)).toBeDefined();
-		expect(await run({ action: 'off' }, asker('Kid1'))).toMatchObject({
+		expect(await run({ action: 'off' }, asker('Stranger'))).toMatchObject({
 			error: expect.any(String)
 		});
 		expect(power).not.toHaveBeenCalled();

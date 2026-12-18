@@ -3,8 +3,8 @@
  *
  * - `home_status`: the house in a paragraph (lights, the AC, what's playing,
  *   the printer, solar, outside, the windows, what's down). Read-only; anyone.
- * - `aircon`: the Daikin. Read for anyone; changes only for a parent who asked,
- *   never on a quiet turn. Each change reports what the unit confirmed.
+ * - `aircon`: the Daikin. Read for anyone; changes for anyone in the family who
+ *   asked, never on a quiet turn. Each change reports what the unit confirmed.
  *
  * KO's rule for modes (14 Nov 2026): dry on warm or muggy days that need only a
  * little cooling (it works well and is cheap); cool at 24–25 °C for a properly
@@ -16,7 +16,7 @@
 import { tool } from 'ai';
 import { z } from 'zod';
 import { acText } from '@khalido/home/daikin';
-import { isParent } from '#lib/server/config.ts';
+import { findMember } from '#lib/server/config.ts';
 import { getHome, houseNow } from '#lib/server/home.ts';
 import { AskerSchema, type Asker } from '#lib/server/tools/content.ts';
 import { errorMessage, log } from '#lib/server/log.ts';
@@ -42,7 +42,9 @@ export const homeStatusTool = tool({
 export function refuseAc(asker: Asker | undefined): string | undefined {
 	if (!asker?.sender) return "I can't tell who's asking";
 	if (asker.quiet) return 'only when someone asks me to';
-	if (!isParent(asker.sender)) return 'only a parent can change the aircon';
+	// Anyone in the family may change it (KO, 18 Dec), kids included. The channels
+	// already drop strangers; this is a second guard, not the gate.
+	if (!findMember(asker.sender)) return 'only family members can change the aircon';
 	return undefined;
 }
 

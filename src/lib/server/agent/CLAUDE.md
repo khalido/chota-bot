@@ -43,7 +43,7 @@ agent/
     speech.ts          # announce — say something out loud on the speaker at home ($lib/server/speech.ts)
     calendar-add.ts    # calendar_add — events onto the family calendar after a parent's 👍 (#lib/server/calendar-requests.ts holds every rule)
     schedule.ts        # schedule — reminders sent at a time (#lib/server/userjobs.ts); create, list, update, pause, resume, remove
-    home.ts            # home_status (the house in a paragraph) + aircon (Daikin; changes for parents only) — #lib/server/home.ts, @khalido/home
+    home.ts            # home_status (the house in a paragraph) + aircon (Daikin; anyone in the family may change it) — #lib/server/home.ts, @khalido/home
     news.ts            # news — what's new in the followed feeds, best first; searches a year back (#lib/server/feeds/read.ts)
     web.ts             # web_search (Exa) + web_fetch (Browserbase) — AI Gateway tools, no data lib
 ```

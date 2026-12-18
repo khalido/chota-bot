@@ -82,6 +82,8 @@ export interface FamilyMember {
 	/** Parents get the weekly review, approve gated actions and get alerts;
 	 *  kids get their own reminders. */
 	role: 'parent' | 'kid';
+	/** A kid's birth year, so chota pitches answers at their age. Config only. */
+	born?: number;
 	/** All names this person goes by in calendar event titles. Include the
 	 *  canonical name. Whole-word, case-insensitive match. */
 	aliases: string[];

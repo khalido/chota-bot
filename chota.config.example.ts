@@ -27,7 +27,7 @@ export default defineChota({
 			telegram: 100000001 // Telegram user id — /start shows it
 		},
 		{ name: 'Parent2', role: 'parent', aliases: ['Parent2', 'P2'] },
-		{ name: 'Kid1', role: 'kid', aliases: ['Kid1', 'K1'] },
+		{ name: 'Kid1', role: 'kid', aliases: ['Kid1', 'K1'], born: 2014 }, // born: birth year, so chota answers at their age
 		{ name: 'Kid2', role: 'kid', aliases: ['Kid2', 'K2'] },
 		{ name: 'Kid3', role: 'kid', aliases: ['Kid3', 'K3'] }
 	],

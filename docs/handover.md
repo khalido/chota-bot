@@ -9,7 +9,8 @@ Read [`CLAUDE.md`](../CLAUDE.md) first (§ Rules for every agent applies to all 
 - **Hacker News** now comes from its own search API (`hn.algolia.com`). `hnrss.org`'s filtered feeds stopped answering, so HN brought in nothing from 10 to 13 Dec.
 - **TV board** (Living Room, Cast): up at 07:00 every day, closed at 08:30. If it's still showing after 15:00 it switches to the Today screen. Design: [`cast/README.md`](../cast/README.md), [`cast/docs/handover.md`](../cast/docs/handover.md).
 - **School news on the kids' sheets:** shipped 15 Dec. Rules in [`tools.md`](tools.md) § Sentral. After a week of real sheets, tune the threshold in `decisions/school-news.json`, then add one-line summaries from the text.
-- **Calendar events from chat** (built 18 Dec, not deployed): `calendar_add` + `calendar-requests.ts`. A card lists the events with clashes; a parent's 👍 on it adds them; a kid's request goes to both parents' WhatsApp. After deploying, a parent must sign in again at `http://chota/login` (the Google scope widened to `calendar.events`); until then a 👍 replies that it needs the sign-in.
+- **Kid mode** (deployed 18 Dec): `kidHint` in `agent/prompts.ts`, added per turn by `channels/index.ts > turnHint`. The first kid is on the WhatsApp allowlist since 18 Dec; add `born` years to each kid in `chota.config.ts`.
+- **Calendar events from chat** (deployed 18 Dec, `ed32f7d`): `calendar_add` + `calendar-requests.ts`. A card lists the events with clashes; a parent's 👍 on it adds them; a kid's request goes to both parents' WhatsApp. After deploying, a parent must sign in again at `http://chota/login` (the Google scope widened to `calendar.events`); until then a 👍 replies that it needs the sign-in.
 - **Prints, reminders, WhatsApp, Telegram:** live, nothing in progress.
 
 ## Next, in order

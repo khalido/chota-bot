@@ -14,7 +14,7 @@ import {
 	finalText,
 	runAgentStream
 } from '#lib/server/agent/index.ts';
-import { GROUP_HINT } from '#lib/server/agent/prompts.ts';
+import { GROUP_HINT, kidHint } from '#lib/server/agent/prompts.ts';
 import type { Asker } from '#lib/server/tools/content.ts';
 import {
 	appendMessage,
@@ -57,6 +57,16 @@ declare global {
 if (!globalThis.__chotaChannels) globalThis.__chotaChannels = [];
 const channels: Channel[] = globalThis.__chotaChannels;
 const queue = new ThreadQueue<Turn>(runTurn);
+
+/** The note on this turn's message: a triage note, else the group and kid hints. */
+export function turnHint(m: Incoming, now = new Date()): string | undefined {
+	if (m.triage) return m.triage.hint;
+	const parts = [
+		m.isDM ? undefined : GROUP_HINT,
+		m.person?.role === 'kid' ? kidHint(m.person.name, m.person.born, now) : undefined
+	].filter(Boolean);
+	return parts.length ? parts.join('\n') : undefined;
+}
 
 /** Should the bot answer this at all? */
 export function shouldAnswer(m: Incoming, now = Date.now()): boolean {
@@ -287,7 +297,7 @@ async function runTurn(latest: Turn, skipped: Turn[]): Promise<void> {
 		// This turn's own extras ride on the last message only — a triage note
 		// and the photo itself. History keeps the text line.
 		const last = messages.at(-1);
-		const hint = m.triage?.hint ?? (m.isDM ? undefined : GROUP_HINT);
+		const hint = turnHint(m);
 		// A file sent just before (and merged into this turn) still counts.
 		const merged = [...skipped].reverse().find((t) => t.m.attachment)?.m.attachment;
 		const attached = m.attachment ?? merged;
