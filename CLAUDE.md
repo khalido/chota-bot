@@ -4,7 +4,7 @@ Read [`docs/handover.md`](docs/handover.md) first — where things stand and wha
 
 A family's home assistant: printed morning sheets, a TV board, and an agent the family messages. Runs on a Raspberry Pi 5 (`chota`, Raspberry Pi OS Lite, Debian 13) with a MUNBYN ITPP098P thermal printer over USB and a Brother A4 laser over the network. (It ran on a ThinkPad X230, `pop-os`, until November 2026; older docs still mention it.)
 
-**Status:** live. Per-person briefs print Mon–Fri at 06:45 and a whole-family weekend sheet Friday 18:00. The agent (`ToolLoopAgent`, 29 tools, plus skills such as a tutor) answers on Telegram and WhatsApp, voice notes included, and sets reminders; `/admin/agent` is its debug chat. The living-room TV shows a board over Cast from 07:00 to 08:30. A feed reader pulls news hourly and writes short digests. Not built: family memory, scheduled asks (a job that runs the agent), a `print` tool for the agent.
+**Status:** live. Per-person briefs print Mon–Fri at 06:45 and a whole-family weekend sheet Friday 18:00. The agent (`ToolLoopAgent`, 30 tools, plus skills such as a tutor, and a notes folder per person) answers on Telegram and WhatsApp, voice notes included, and sets reminders; `/admin/agent` is its debug chat. The living-room TV shows a board over Cast from 07:00 to 08:30. A feed reader pulls news hourly and writes short digests. Not built: family memory, scheduled asks (a job that runs the agent), a `print` tool for the agent.
 
 ## Rules for every agent
 

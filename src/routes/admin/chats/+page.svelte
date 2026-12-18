@@ -67,6 +67,24 @@
 							.join(' · ')}
 					</Card.Description>
 				</Card.Header>
+				{#if data.learning.length || data.notes.length}
+					<Card.Content class="space-y-2">
+						{#if data.learning.length}
+							<div class="rounded-md border p-3">
+								<div class="mb-1 text-xs font-medium text-muted-foreground">Learning</div>
+								<ul class="space-y-0.5 text-sm">
+									{#each data.learning as l (l)}<li>{l.slice(2)}</li>{/each}
+								</ul>
+							</div>
+						{/if}
+						{#each data.notes as n (n.path)}
+							<details class="rounded-md border px-3 py-2">
+								<summary class="cursor-pointer text-sm font-medium">{n.path}</summary>
+								<pre class="mt-2 text-xs whitespace-pre-wrap">{n.text}</pre>
+							</details>
+						{/each}
+					</Card.Content>
+				{/if}
 			{/if}
 			<Card.Content class="space-y-3">
 				{#each data.lines as l (l.id)}

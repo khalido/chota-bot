@@ -13,10 +13,11 @@ import {
 	startSkill,
 	stopSkill
 } from '#lib/server/agent/skills.ts';
+import { logLearning } from '#lib/server/learning.ts';
 
 export const skillTool = tool({
 	description:
-		"Switch a skill on or off for this chat, or save its notes. action=start with name (one of the skills in the prompt) when what they asked fits its description; the skill's instructions come back, follow them from now on. action=save with state: the skill's notes (topic, progress map, what they found hard), replacing the last ones. action=stop when the skill says to stop or they ask.",
+		"Switch a skill on or off for this chat, or save its notes. action=start with name (one of the skills in the prompt) when what they asked fits its description; the skill's instructions come back, follow them from now on. action=save with state: the skill's notes (topic, progress map, what they found hard), replacing the last ones; add log (topic + where they are) so it's remembered after the session ends. action=stop when the skill says to stop or they ask.",
 	inputSchema: z.object({
 		action: z.enum(['start', 'save', 'stop']),
 		name: z.string().optional().describe('The skill, for action=start.'),
@@ -24,10 +25,27 @@ export const skillTool = tool({
 			.string()
 			.max(MAX_STATE)
 			.optional()
-			.describe('For action=save: the full notes, replacing the saved ones.')
+			.describe('For action=save: the full notes, replacing the saved ones.'),
+		log: z
+			.object({
+				topic: z.string().min(1).describe('Short, e.g. "fractions".'),
+				progress: z
+					.string()
+					.min(1)
+					.describe('Where they are, e.g. "2 of 5 parts, stopped at adding".')
+			})
+			.optional()
+			.describe(
+				"For action=save: one line for this person's learning log, kept after the session ends."
+			)
 	}),
-	contextSchema: z.object({ sessionId: z.string().optional(), isDM: z.boolean().optional() }),
-	execute: async ({ action, name, state }, { context }) => {
+	contextSchema: z.object({
+		sessionId: z.string().optional(),
+		isDM: z.boolean().optional(),
+		/** The family member in a one-to-one chat; their log is the one written. */
+		sender: z.string().nullable().optional()
+	}),
+	execute: async ({ action, name, state, log }, { context }) => {
 		const sessionId = context?.sessionId;
 		if (!sessionId) return { error: 'Skills work in a family chat, not here.' };
 		if (action === 'start') {
@@ -44,9 +62,14 @@ export const skillTool = tool({
 		}
 		if (action === 'save') {
 			if (!state?.trim()) return { error: 'Give the notes to save in state.' };
-			return saveSkillState(sessionId, state.trim())
-				? { saved: true }
-				: { error: 'No skill is on in this chat; start one first.' };
+			if (!saveSkillState(sessionId, state.trim()))
+				return { error: 'No skill is on in this chat; start one first.' };
+			// The log belongs to a person, so only a one-to-one chat with a known sender writes it.
+			const logged =
+				log && context?.isDM && context.sender
+					? logLearning(context.sender, log.topic, log.progress)
+					: undefined;
+			return logged ? { saved: true, logged } : { saved: true };
 		}
 		return stopSkill(sessionId) ? { stopped: true } : { error: 'No skill was on.' };
 	}

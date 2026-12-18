@@ -1,6 +1,22 @@
 # Family memory — the home folder
 
-**Status: design, not built (2026-10-15).** Replaces the JSONL memory plan (`data/memory/family.jsonl`) in [`agent.md`](agent.md) §Memory and [`archive/plan.md`](archive/plan.md). The dreaming pass and the "soul + memory define the agent" principle carry over.
+**Status: per-person folders built (18 Dec 2026); the family home folder below is still design.**
+
+## Built: a folder per person (18 Dec 2026)
+
+Each family member has `data/people/<name>/`, free-form markdown the agent keeps about them.
+
+- **The `memory` tool** (`agent/tools/memory.ts`, rules in `lib/server/memory.ts`) has the shape of [Anthropic's memory tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool): `view`, `create`, `str_replace`, `insert`, `delete`, `rename` on paths under `/memories`, plus `search`. Models know this shape, and `str_replace` keeps edits small rather than rewriting files.
+- **Only in a one-to-one chat, only the sender's folder.** The person comes from the channel, never the model. Every path must start with `/memories`, have no `..`, hidden names or backslashes, resolve inside the folder, and pass through no symlink. Only `.md` and `.txt`; `learning.md` is refused in any case or as a folder name; 20,000 characters a file, 200,000 a folder, 60 files.
+- **Code-owned files are read-only to the tool.** `learning.md` (one line per topic, written by the tutor on every save, `lib/server/learning.ts`) can be read but not changed, so its format holds.
+- **In the prompt:** the folder's index (file names and sizes, no file text) and the top of `learning.md`, in that person's one-to-one chats only, marked as data, not instructions. Unlike Anthropic's default, the model isn't told to view the folder first on every message: it opens a file when the index shows it's relevant, which saves a tool call per WhatsApp message.
+- **Parents can read it all** on `/admin/chats`, above that person's conversation.
+- **Not backed up yet:** the folders live only on the Pi's SD card; the nightly backup copies `data/home.db` only.
+- **Not built:** the family folder, git sync, the nightly tidy-up pass.
+
+## The family home folder (design, 2026-10-15)
+
+Replaces the JSONL memory plan (`data/memory/family.jsonl`) in [`agent.md`](agent.md) §Memory and [`archive/plan.md`](archive/plan.md). The dreaming pass and the "soul + memory define the agent" principle carry over.
 
 ## The idea
 

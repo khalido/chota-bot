@@ -143,7 +143,7 @@ Skills are markdown instructions the agent switches on for one chat, distinct fr
 
 ### socratic-tutor
 
-`skills/socratic-tutor/SKILL.md` is chota's version of Jane Street's Socratic tutor (MIT), rewritten for kids on WhatsApp: one question per message, 2–3 placement questions, levels 0–3, a short progress map, "just tell me", review without warning, and pick up where they left off days later. It starts only on "teach me", "quiz me", "help me learn"; a plain question gets a plain answer. Jane Street keeps updating the original, so check it now and then for ideas worth bringing over: [janestreet/agent_skills · socratic-tutor](https://github.com/janestreet/agent_skills/blob/master/socratic-tutor/SKILL.md).
+`skills/socratic-tutor/SKILL.md` is chota's version of Jane Street's Socratic tutor (MIT), rewritten for kids on WhatsApp: one question per message, 2–3 placement questions, levels 0–3, a short progress map, "just tell me", review without warning, and pick up where they left off days later. It starts only on "teach me", "quiz me", "help me learn"; a plain question gets a plain answer. At the start it asks for a photo of the homework sheet, or searches once for how the topic is taught (syllabus, common mistakes). Every save can add a line to the person's learning log (`lib/server/learning.ts`), so a lesson they wander away from still counts; memory per person is in [`memory.md`](memory.md). Jane Street keeps updating the original, so check it now and then for ideas worth bringing over: [janestreet/agent_skills · socratic-tutor](https://github.com/janestreet/agent_skills/blob/master/socratic-tutor/SKILL.md).
 
 ## Tools — current shape (v7)
 

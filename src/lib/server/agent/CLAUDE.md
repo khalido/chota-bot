@@ -46,13 +46,14 @@ agent/
     home.ts            # home_status (the house in a paragraph) + aircon (Daikin; anyone in the family may change it) — #lib/server/home.ts, @khalido/home
     news.ts            # news — what's new in the followed feeds, best first; searches a year back (#lib/server/feeds/read.ts)
     web.ts             # web_search (Exa) + web_fetch (Browserbase) — AI Gateway tools, no data lib
-    skill.ts           # skill — switch a skill on/off for the chat, save its notes (./skills.ts)
+    skill.ts           # skill — switch a skill on/off for the chat, save its notes (./skills.ts); a save can add a learning-log line
+    memory.ts          # memory — the sender's own notes folder, Anthropic memory-tool shape (#lib/server/memory.ts holds every rule)
   skills.ts            # loads skills/<name>/SKILL.md; the prompt's skills block; chat_skill rows
   skills/              # one folder per skill: socratic-tutor/SKILL.md (docs/agent.md § Skills)
 ```
 
 Registered in `index.ts > tools: { … }`: `weather` (also returns the beach
-report), `calendar` (range / date / search), `calendar_add` (asks a parent first), `ticktick` + `ticktick_add` + `ticktick_done`, `bus`, `chores`, `school_day`, `school_dates`, `calc`, `title_info`, `watch_ideas`, `book`, `volleyball`, `save`, `saved`, `music_now`, `music_control`, `music_play`, `announce`, `schedule`, `home_status`, `aircon`, `skill`, `news`, `web_search` and `web_fetch` (AI Gateway's Exa search
+report), `calendar` (range / date / search), `calendar_add` (asks a parent first), `ticktick` + `ticktick_add` + `ticktick_done`, `bus`, `chores`, `school_day`, `school_dates`, `calc`, `title_info`, `watch_ideas`, `book`, `volleyball`, `save`, `saved`, `music_now`, `music_control`, `music_play`, `announce`, `schedule`, `home_status`, `aircon`, `skill`, `memory`, `news`, `web_search` and `web_fetch` (AI Gateway's Exa search
 and Browserbase Fetch, run gateway-side, so they work with any model).
 
 The system prompt has four layers (see `prompts.ts`):

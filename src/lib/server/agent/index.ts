@@ -23,6 +23,8 @@ import { event } from '#lib/server/log.ts';
 import { answerWhenDone, QUIET_TOOLS, STOP_WHEN, TURN_TIMEOUT } from './loop';
 import { buildSystemPrompt } from './prompts';
 import { skillsBlock } from './skills';
+import { learningBlock } from '#lib/server/learning.ts';
+import { memoryIndex } from '#lib/server/memory.ts';
 import { turnStats } from './turns';
 import { weatherTool } from './tools/weather';
 import { calendarTool } from './tools/calendar';
@@ -46,6 +48,7 @@ import { scheduleTool } from './tools/schedule';
 import { airconTool, homeStatusTool } from './tools/home';
 import { tvTool } from './tools/tv';
 import { skillTool } from './tools/skill';
+import { memoryTool } from './tools/memory';
 
 export {
 	changedSomething,
@@ -84,7 +87,10 @@ export const chotaAgent = new ToolLoopAgent({
 		// A quiet turn can't call the skill tool, so it gets no skills block.
 		instructions: [
 			await buildSystemPrompt(),
-			options?.asker?.quiet ? '' : skillsBlock(options?.sessionId)
+			options?.asker?.quiet ? '' : skillsBlock(options?.sessionId),
+			// What this person has been learning: their own one-to-one chats only.
+			options?.asker?.isDM ? learningBlock(options.asker.sender) : '',
+			options?.asker?.isDM && !options.asker.quiet ? memoryIndex(options.asker.sender) : ''
 		]
 			.filter(Boolean)
 			.join('\n\n'),
@@ -98,7 +104,12 @@ export const chotaAgent = new ToolLoopAgent({
 			calendar_add: { asker: options?.asker },
 			aircon: { asker: options?.asker },
 			tv: { asker: options?.asker },
-			skill: { sessionId: options?.sessionId, isDM: options?.asker?.isDM }
+			skill: {
+				sessionId: options?.sessionId,
+				isDM: options?.asker?.isDM,
+				sender: options?.asker?.sender
+			},
+			memory: { isDM: options?.asker?.isDM, sender: options?.asker?.sender }
 		},
 		// A quiet turn gets the list tools only (see QUIET_TOOLS).
 		...(options?.asker?.quiet ? { activeTools: [...QUIET_TOOLS] } : {}),
@@ -120,7 +131,8 @@ export const chotaAgent = new ToolLoopAgent({
 		schedule: {},
 		aircon: {},
 		tv: {},
-		skill: {}
+		skill: {},
+		memory: {}
 	},
 	tools: {
 		weather: weatherTool,
@@ -150,6 +162,7 @@ export const chotaAgent = new ToolLoopAgent({
 		aircon: airconTool,
 		tv: tvTool,
 		skill: skillTool,
+		memory: memoryTool,
 		// AI Gateway's own web tools — work with any model (see tools/web.ts).
 		web_search: webSearchTool,
 		web_fetch: webFetchTool
