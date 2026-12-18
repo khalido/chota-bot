@@ -13,6 +13,7 @@ const DEFAULT = '⚙️';
 const TOOL_EMOJI: Record<string, string> = {
 	weather: '🌤️',
 	calendar: '📅',
+	calendar_add: '🗓️',
 	ticktick: '📋',
 	ticktick_add: '✍️',
 	ticktick_done: '✅',

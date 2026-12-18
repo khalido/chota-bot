@@ -56,10 +56,14 @@ export interface Channel {
 	readonly name: ChannelName;
 	/** Connect and deliver allowlisted messages to `onMessage`. Resolves once
 	 *  started; doesn't wait for the connection to stay up. */
-	start(onMessage: (m: Incoming) => Promise<void>): Promise<void>;
+	start(
+		onMessage: (m: Incoming) => Promise<void>,
+		onReaction?: (r: Reaction) => Promise<void>
+	): Promise<void>;
 	/** Disconnect, finishing any in-flight send. */
 	stop(): Promise<void>;
-	send(threadId: string, out: Outgoing): Promise<void>;
+	/** Returns the sent message's id where the platform gives one. */
+	send(threadId: string, out: Outgoing): Promise<string | undefined>;
 	/** Show the agent's reply as it streams — however this channel can
 	 *  (Telegram drafts with a thinking status; WhatsApp typing, then one
 	 *  message). The router reads the final text from `result` for history. */
@@ -67,4 +71,15 @@ export interface Channel {
 	/** "Working on it" signal while the agent runs; returns a stop function. */
 	typing(m: Incoming): () => void;
 	react?(m: Incoming, emoji: string): Promise<void>;
+}
+
+/** Someone reacted to one of the bot's messages (WhatsApp). */
+export interface Reaction {
+	channel: ChannelName;
+	/** The family member who reacted. */
+	person: FamilyMember;
+	/** The bot message reacted to. */
+	messageId: string;
+	/** Empty when a reaction was taken back. */
+	emoji: string;
 }

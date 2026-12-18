@@ -115,6 +115,7 @@ describe('WRITE_DONE', () => {
 			[
 				'aircon',
 				'announce',
+				'calendar_add',
 				'music_control',
 				'music_play',
 				'save',

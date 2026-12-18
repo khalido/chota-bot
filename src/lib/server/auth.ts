@@ -79,7 +79,12 @@ export const auth = betterAuth({
 			clientSecret: GOOGLE_CLIENT_SECRET,
 			accessType: 'offline',
 			prompt: 'select_account consent',
-			scope: ['https://www.googleapis.com/auth/calendar.readonly']
+			// readonly lists the calendars; events adds the ones a parent approves
+			// (calendar-requests.ts). Widening this needs a fresh sign-in at /login.
+			scope: [
+				'https://www.googleapis.com/auth/calendar.readonly',
+				'https://www.googleapis.com/auth/calendar.events'
+			]
 		}
 	},
 	// Route better-auth's own logs through LogTape — warnings + errors

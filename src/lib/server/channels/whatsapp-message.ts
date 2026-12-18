@@ -15,7 +15,7 @@
  *   arrived late, after a reconnect.
  */
 import type { FamilyMember } from '#lib/config.ts';
-import type { Incoming } from './types';
+import type { Incoming, Reaction } from './types';
 
 /** The parts of a baileyrs WAMessage we read. */
 export interface WaMessage {
@@ -36,6 +36,37 @@ export interface WaMessage {
 export const userOf = (jid?: string | null) => jid?.split('@')[0].split(':')[0] ?? '';
 
 const digits = (phone: string) => phone.replace(/\D/g, '');
+
+/** A reaction event as baileyrs gives it (`messages.reaction`). */
+export interface WaReaction {
+	/** The message reacted to. */
+	key: { id?: string | null };
+	reaction: {
+		text?: string | null;
+		/** The reactor: LID and phone forms, in either order (participant* in groups). */
+		key?: {
+			remoteJid?: string | null;
+			remoteJidAlt?: string | null;
+			participant?: string | null;
+			participantAlt?: string | null;
+			fromMe?: boolean | null;
+		} | null;
+	};
+}
+
+/** A family member's reaction to a message, or null (the bot's own, a stranger's). */
+export function toReaction(e: WaReaction, family: FamilyMember[]): Reaction | null {
+	const k = e.reaction.key;
+	if (!k || k.fromMe || !e.key.id) return null;
+	const candidates = [k.participant, k.participantAlt, k.remoteJid, k.remoteJidAlt];
+	const phone = userOf(candidates.find((j) => j?.endsWith('@s.whatsapp.net')));
+	const person = phone ? personByPhone(family, phone) : null;
+	if (!person) return null;
+	return { channel: 'whatsapp', person, messageId: e.key.id, emoji: e.reaction.text ?? '' };
+}
+
+/** The router's thread id for a phone's direct chat: `wa:61400000000@s.whatsapp.net`. */
+export const waThreadOf = (phone: string) => `wa:${digits(phone)}@s.whatsapp.net`;
 
 /** The family member with this phone number, in any format. */
 export const personByPhone = (family: FamilyMember[], phone: string): FamilyMember | null =>

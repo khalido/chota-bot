@@ -38,6 +38,7 @@ import { photoIsActionable, triage, triageHint } from './triage';
 import { telegramChannel } from './telegram';
 import { whatsappChannel } from './whatsapp';
 import type { Channel, ChannelName, Incoming, Outgoing } from './types';
+import { onCardReaction, setDeliver } from '#lib/server/calendar-requests.ts';
 
 const SCOPE = 'channels';
 /** A message delivered late (after a reconnect) is answered only if newer than this. */
@@ -375,16 +376,30 @@ export async function bootChannels(): Promise<void> {
 	for (const channel of [telegramChannel(), whatsappChannel()]) {
 		if (!channel) continue;
 		channels.push(channel);
-		await channel.start((m) => accept(channel, m));
+		await channel.start(
+			(m) => accept(channel, m),
+			(r) =>
+				onCardReaction({ sender: r.person.name, messageId: r.messageId, emoji: r.emoji }).then(
+					() => {}
+				)
+		);
 	}
 }
 
-/** Send a message the bot starts itself (a reminder) to a chat on a named channel. */
-export async function sendTo(name: ChannelName, threadId: string, out: Outgoing): Promise<void> {
+/** Send a message the bot starts itself (a reminder, an approval card) to a
+ *  chat on a named channel. Returns the message id where the platform gives one. */
+export async function sendTo(
+	name: ChannelName,
+	threadId: string,
+	out: Outgoing
+): Promise<string | undefined> {
 	const channel = channels.find((c) => c.name === name);
 	if (!channel) throw new Error(`${name} is not connected`);
-	await channel.send(threadId, out);
+	return channel.send(threadId, out);
 }
+
+// Approval cards for calendar requests go out through the same channels.
+setDeliver((name, threadId, markdown) => sendTo(name, threadId, { markdown }));
 
 /** Stop polling/sockets, then let running turns finish (deploy SIGTERM). */
 export async function stopChannels(): Promise<void> {

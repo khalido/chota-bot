@@ -25,6 +25,7 @@ import { buildSystemPrompt } from './prompts';
 import { turnStats } from './turns';
 import { weatherTool } from './tools/weather';
 import { calendarTool } from './tools/calendar';
+import { calendarAddTool } from './tools/calendar-add';
 import { z } from 'zod';
 import { savedTool, saveTool } from './tools/content';
 import { AskerSchema } from '#lib/server/tools/content.ts';
@@ -85,6 +86,7 @@ export const chotaAgent = new ToolLoopAgent({
 			music_control: { asker: options?.asker },
 			music_play: { asker: options?.asker },
 			schedule: { asker: options?.asker },
+			calendar_add: { asker: options?.asker },
 			aircon: { asker: options?.asker },
 			tv: { asker: options?.asker }
 		},
@@ -104,6 +106,7 @@ export const chotaAgent = new ToolLoopAgent({
 		announce: {},
 		music_control: {},
 		music_play: {},
+		calendar_add: {},
 		schedule: {},
 		aircon: {},
 		tv: {}
@@ -111,6 +114,7 @@ export const chotaAgent = new ToolLoopAgent({
 	tools: {
 		weather: weatherTool,
 		calendar: calendarTool,
+		calendar_add: calendarAddTool,
 		ticktick: ticktickTool,
 		ticktick_add: ticktickAddTool,
 		ticktick_done: ticktickDoneTool,

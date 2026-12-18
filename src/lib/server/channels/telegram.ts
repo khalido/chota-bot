@@ -78,15 +78,17 @@ export function telegramChannel(): Channel | null {
 
 	const send = async (threadId: string, out: Outgoing) => {
 		const chatId = chatIdOf(threadId);
+		let sent: { message_id: number };
 		if ('markdown' in out) {
-			await bot.api
+			sent = await bot.api
 				.sendRichMessage(chatId, { markdown: cleanLinks(out.markdown) })
 				.catch(() => bot.api.sendMessage(chatId, cleanLinks(out.markdown)));
 		} else if ('image' in out) {
-			await bot.api.sendPhoto(chatId, new InputFile(out.image), { caption: out.caption });
+			sent = await bot.api.sendPhoto(chatId, new InputFile(out.image), { caption: out.caption });
 		} else {
-			await bot.api.sendDocument(chatId, new InputFile(out.document, out.fileName));
+			sent = await bot.api.sendDocument(chatId, new InputFile(out.document, out.fileName));
 		}
+		return String(sent.message_id);
 	};
 
 	return {

@@ -11,3 +11,4 @@ export * from './decision.schema';
 export * from './job.schema';
 export * from './content.schema';
 export * from './userjob.schema';
+export * from './calendar.schema';

@@ -30,11 +30,20 @@ import { clearAlert, raiseAlert, registerAlertChannel } from '#lib/server/alerts
 import { finalText } from '#lib/server/agent/index.ts';
 import { recordSent, sessionKeyFor } from '#lib/server/agent/history.ts';
 import { errorMessage, log, logErr } from '#lib/server/log.ts';
-import { mediaOf, personByPhone, toIncoming, userOf, type WaMessage } from './whatsapp-message';
+import {
+	mediaOf,
+	personByPhone,
+	toIncoming,
+	toReaction,
+	waThreadOf,
+	userOf,
+	type WaMessage,
+	type WaReaction
+} from './whatsapp-message';
 import { toWhatsApp } from './whatsapp-format';
 import { FAILED, THINKING, toolEmoji, WRITE_TOOLS } from './reactions';
 import { afterClose, afterConnectFailed, markRead, notConnected, type Conn } from './whatsapp-conn';
-import type { Channel, Incoming, Outgoing } from './types';
+import type { Channel, Incoming, Outgoing, Reaction } from './types';
 
 const SCOPE = 'whatsapp';
 const AUTH_DIR = 'data/whatsapp-auth';
@@ -63,7 +72,7 @@ const libLogger = {
 };
 
 const jidOf = (threadId: string) => threadId.slice('wa:'.length);
-const phoneJid = (e164: string) => `${e164.replace(/\D/g, '')}@s.whatsapp.net`;
+const phoneJid = (phone: string) => jidOf(waThreadOf(phone));
 
 /** The raw message behind each Incoming, for quoting and reactions — keyed by
  *  thread + message id (the router may hand back a copy of the Incoming). */
@@ -89,6 +98,8 @@ export function whatsappChannel(): Channel | null {
 	 *  alert, so a fresh code after a restart isn't swallowed as a repeat. */
 	let pairKey: string | undefined;
 	let retry: ReturnType<typeof setTimeout> | undefined;
+	/** Set by start: where a family member's reaction to a bot message goes. */
+	let onReaction: ((r: Reaction) => Promise<void>) | undefined;
 
 	const requireSock = () => {
 		if (!sock) throw new Error(notConnected(conn));
@@ -98,15 +109,17 @@ export function whatsappChannel(): Channel | null {
 	const send = async (threadId: string, out: Outgoing) => {
 		const s = requireSock();
 		const jid = jidOf(threadId);
-		if ('markdown' in out) await s.sendMessage(jid, { text: toWhatsApp(out.markdown) });
-		else if ('image' in out) await s.sendMessage(jid, { image: out.image, caption: out.caption });
-		else {
-			await s.sendMessage(jid, {
-				document: out.document,
-				fileName: out.fileName,
-				mimetype: out.mimetype ?? 'application/octet-stream'
-			});
-		}
+		const sent =
+			'markdown' in out
+				? await s.sendMessage(jid, { text: toWhatsApp(out.markdown) })
+				: 'image' in out
+					? await s.sendMessage(jid, { image: out.image, caption: out.caption })
+					: await s.sendMessage(jid, {
+							document: out.document,
+							fileName: out.fileName,
+							mimetype: out.mimetype ?? 'application/octet-stream'
+						});
+		return sent?.key?.id ?? undefined;
 	};
 
 	let failures = 0;
@@ -242,13 +255,25 @@ export function whatsappChannel(): Channel | null {
 				onMessage(m).catch((err) => logErr(SCOPE, 'message handling failed', err));
 			}
 		});
+
+		// A reaction also arrives in messages.upsert, with no text: the router
+		// drops it there. This event names the message reacted to.
+		s.ev.on('messages.reaction', (events) => {
+			const family = getFamily();
+			for (const e of events) {
+				const r = toReaction(e as WaReaction, family);
+				if (r && onReaction)
+					onReaction(r).catch((err) => logErr(SCOPE, 'reaction handling failed', err));
+			}
+		});
 	}
 
 	return {
 		name: 'whatsapp',
 		send,
 
-		async start(onMessage) {
+		async start(onMessage, reactionHandler) {
+			onReaction = reactionHandler;
 			registerAlertChannel('whatsapp', async (text) => {
 				const to = getConfig().whatsapp?.notify ?? [];
 				if (!to.length) throw new Error('no whatsapp.notify configured');

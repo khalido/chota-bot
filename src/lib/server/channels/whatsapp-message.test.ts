@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mediaOf, toIncoming, type WaMessage } from './whatsapp-message';
+import { mediaOf, toIncoming, toReaction, type WaMessage } from './whatsapp-message';
 import type { FamilyMember } from '#lib/config.ts';
 
 const bot = { phone: '61400000000', lid: '111111111111111' };
@@ -109,5 +109,42 @@ describe('mediaOf documents', () => {
 				}
 			})
 		).toEqual({ kind: 'document', mimetype: 'application/pdf', fileName: 'trip.pdf' });
+	});
+});
+
+describe('toReaction', () => {
+	const reaction = (reactor: object, text = '👍') => ({
+		key: { id: 'BOTMSG', remoteJid: '222222222222222@lid', fromMe: true },
+		reaction: { text, key: { fromMe: false, ...reactor } }
+	});
+
+	it('names the family member and the bot message reacted to', () => {
+		const r = toReaction(
+			reaction({ remoteJid: '222222222222222@lid', remoteJidAlt: '61400000001@s.whatsapp.net' }),
+			family
+		);
+		expect(r).toMatchObject({ messageId: 'BOTMSG', emoji: '👍', person: { name: 'Parent1' } });
+	});
+
+	it('reads the phone from a group participant too', () => {
+		const r = toReaction(
+			reaction({
+				remoteJid: group,
+				participant: '333@lid',
+				participantAlt: '61400000001@s.whatsapp.net'
+			}),
+			family
+		);
+		expect(r?.person.name).toBe('Parent1');
+	});
+
+	it('drops strangers, the bot itself, and a reaction taken back keeps an empty emoji', () => {
+		expect(toReaction(reaction({ remoteJidAlt: '61499999999@s.whatsapp.net' }), family)).toBeNull();
+		expect(
+			toReaction(reaction({ fromMe: true, remoteJidAlt: '61400000001@s.whatsapp.net' }), family)
+		).toBeNull();
+		expect(
+			toReaction(reaction({ remoteJidAlt: '61400000001@s.whatsapp.net' }, ''), family)?.emoji
+		).toBe('');
 	});
 });

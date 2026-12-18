@@ -120,9 +120,9 @@ docs/                    # plan, deploy, printers, jobs, logging, agent, tools, 
 
 ## Where to read more
 
-- [`docs/next.md`](docs/next.md) — current direction (print-first, headless) + next software shortlist.
 - [`docs/box.md`](docs/box.md) — the Pi 5 counter-top box: migration, screens, control deck, panel software.
-- [`docs/plan.md`](docs/plan.md) — long-form architecture + framework decisions + risks. Read when something's unclear.
+- [`docs/decisions.md`](docs/decisions.md) — lasting decisions and pitfalls: what we chose, what we dropped and why. Read when something is unclear.
+- [`docs/archive/`](docs/archive/) — old plans and dated notes, kept to show how chota got here. Not current.
 - [`docs/deploy.md`](docs/deploy.md) — the deploy ritual + first-time bootstrap on the kiosk box.
 - [`docs/jobs.md`](docs/jobs.md) — job system, cron patterns, hardening.
 - [`docs/printers.md`](docs/printers.md) — thermal printer primer + per-printer USB/driver notes.
@@ -147,7 +147,7 @@ docs/                    # plan, deploy, printers, jobs, logging, agent, tools, 
 - **Deploy = `bun run deploy`** (SSH from the Mac over Tailscale). It runs two preflight checks — is this Mac on the tailnet, then the faster-expiring Tailscale SSH re-auth — and tells you what to approve. After it lands, `curl chota/api/health` (or `?format=json | jq .version`) shows the running commit — the proof the box rebuilt on your push. See [`docs/deploy.md`](docs/deploy.md).
 - **`auth` (the Better Auth CLI, devDep) pins `better-auth` exactly** — bump both together, or the install pulls a second better-auth copy for the CLI.
 - **Bun runs install scripts only for `package.json > trustedDependencies`** (`better-sqlite3`, `esbuild`, `usb`); `bun pm untrusted` lists the blocked ones (`protobufjs`, on purpose). A native addon missing from the list shows up as a load error at run time, not at install.
-- **Package holds (this is the one list):** **`typescript`** 6 (7 breaks svelte-check), **`usb`** 2 (3 untested against the printer), **`prettier-plugin-svelte`** exactly 4.1.1 (4.2 adds spaces inside inline `<span>` text, visible as gaps; still so on 3 Dec), **`@oxidezap/baileyrs`** 0.3 (WhatsApp; 0.4 untested). Re-try on each update. Keep other deps current — Vercel-ecosystem especially (`ai`, `@ai-sdk/*`).
+- **Package holds (this is the one list):** **`typescript`** 6 (7 breaks svelte-check), **`usb`** 2 (3 untested against the printer), **`prettier-plugin-svelte`** exactly 4.1.1 (4.2 adds spaces inside inline `<span>` text, visible as gaps; still so on 3 Dec), **`croner`** 11.0 (11.2 retries a slot blocked by a still-running job differently; `scheduler.test.ts` catches it, 18 Dec). Re-try on each update. Keep other deps current — Vercel-ecosystem especially (`ai`, `@ai-sdk/*`).
 
 ## UI + tooling
 

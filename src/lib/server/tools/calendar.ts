@@ -18,7 +18,7 @@ import { account } from '#lib/server/db/auth.schema.ts';
 import { log } from '#lib/server/log.ts';
 import { withTtl } from '#lib/server/cache.ts';
 import { eq } from 'drizzle-orm';
-import { sydneyDayOfWeek, sydneyTimeOnDay, sydneyYMD } from '#lib/time.ts';
+import { SYDNEY_TZ, sydneyDayOfWeek, sydneyTimeOnDay, sydneyYMD, ymdAddDays } from '#lib/time.ts';
 
 export interface CalendarEvent {
 	id: string;
@@ -173,6 +173,76 @@ async function fetchEventsList(
 	);
 
 	return (res.data.items ?? []).map(toEvent);
+}
+
+/** What `insertEvent` adds: one event, or one weekly repeat. Times are Sydney. */
+export interface EventToAdd {
+	/** Worked out from the event itself, so the same event added twice is one event. */
+	id: string;
+	summary: string;
+	location?: string;
+	description?: string;
+	/** `YYYY-MM-DD`, the first day. */
+	date: string;
+	/** `HH:MM`; leave out both for an all-day event. */
+	start?: string;
+	end?: string;
+	/** An RRULE line, e.g. `RRULE:FREQ=WEEKLY;BYDAY=MO,TH;UNTIL=20270320T125959Z`. */
+	rrule?: string;
+}
+
+/** Calendar access is read-only until someone signs in again with the wider scope. */
+export class NeedsSignIn extends Error {}
+
+const WRITE_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
+
+/**
+ * Add one event to the family calendar. Returns `'added'`, or `'exists'` when
+ * an event with this id is already there (Google answers 409), which is how a
+ * resent request stays one event.
+ */
+export async function insertEvent(e: EventToAdd): Promise<'added' | 'exists'> {
+	const calendarId = getConfig().calendar?.id;
+	if (!calendarId) throw new Error('Set calendar.id in chota.config.ts.');
+	const rows = await db.select().from(account).where(eq(account.providerId, 'google')).limit(1);
+	if (!rows[0]?.scope?.split(/[ ,]/).includes(WRITE_SCOPE)) {
+		throw new NeedsSignIn(
+			'chota can only read the calendar. A parent needs to sign in again at /login.'
+		);
+	}
+	const accessToken = await getStoredGoogleToken();
+	if (!accessToken) throw new NeedsSignIn('No Google account connected. Sign in at /login.');
+	const client = new OAuth2Client();
+	client.setCredentials({ access_token: accessToken });
+	const cal = google.calendar({ version: 'v3', auth: client });
+	const when = (hhmm: string | undefined) =>
+		hhmm ? { dateTime: `${e.date}T${hhmm}:00`, timeZone: SYDNEY_TZ } : { date: e.date };
+	try {
+		await cal.events.insert(
+			{
+				calendarId,
+				requestBody: {
+					id: e.id,
+					summary: e.summary,
+					location: e.location,
+					description: e.description,
+					start: when(e.start),
+					// An all-day event ends the next day (exclusive).
+					end: e.start ? when(e.end ?? e.start) : { date: ymdAddDays(e.date, 1) },
+					...(e.rrule ? { recurrence: [e.rrule] } : {})
+				}
+			},
+			{ timeout: 15_000 }
+		);
+		return 'added';
+	} catch (err) {
+		if (
+			(err as { code?: number; status?: number }).code === 409 ||
+			(err as { status?: number }).status === 409
+		)
+			return 'exists';
+		throw err;
+	}
 }
 
 /** Lists all calendars the connected user has access to. Helper for picking calendar.id. */

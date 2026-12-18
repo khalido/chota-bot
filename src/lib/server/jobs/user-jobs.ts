@@ -13,7 +13,7 @@ defineJob(
 	async () => {
 		if (KIOSK !== 'true') return;
 		const { sent, waiting } = await dispatchDue((channel, threadId, markdown) =>
-			sendTo(channel, threadId, { markdown })
+			sendTo(channel, threadId, { markdown }).then(() => {})
 		);
 		// A send that failed isn't a failed run: the row retries on its own
 		// backoff and raises its own alert (see dispatchDue).

@@ -54,6 +54,7 @@ export const WRITE_DONE: Record<string, string> = {
 	announce: 'made an announcement',
 	save: 'saved something',
 	schedule: 'set or changed a reminder',
+	calendar_add: 'asked about or added calendar events',
 	aircon: 'changed the aircon',
 	tv: 'changed the TV'
 };
@@ -86,6 +87,8 @@ export function changedSomething(tool: string, output: unknown): boolean {
 	// `list` is a read: only these keys mean a reminder was made or changed.
 	if (tool === 'schedule')
 		return ['created', 'updated', 'removed', 'paused', 'resumed'].some((k) => k in o);
+	// `pending` is a read; a card sent or a decision made changed something.
+	if (tool === 'calendar_add') return 'requested' in o || 'decided' in o;
 	// `status` has no `confirmed`; a dry run sent nothing.
 	if (tool === 'aircon') return 'confirmed' in o && o.dryRun !== true;
 	// `status` has no `ok`.
