@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseEventPeople, parseTaskPeople } from './people';
+import { parseEventPeople, parseTaskPeople, withoutLeadingNames } from './people';
 import type { FamilyMember } from '#lib/config.ts';
 
 // Placeholder family — real names live only in the gitignored chota.config.ts.
@@ -81,5 +81,29 @@ describe('parseTaskPeople', () => {
 	it('reads tags, and takes TickTick’s null for no tags', () => {
 		expect(parseTaskPeople('Pack bag', ['k1'], FAMILY)).toEqual(['Kid1']);
 		expect(parseTaskPeople('Kid2 pack bag', null, FAMILY)).toEqual(['Kid2']);
+	});
+});
+
+describe('withoutLeadingNames', () => {
+	it('drops the tagged names at the start of a title', () => {
+		expect(withoutLeadingNames('Kid1 NSW Squad Training', ['Kid1'], FAMILY)).toBe(
+			'NSW Squad Training'
+		);
+		expect(withoutLeadingNames('P1, Kid1, drive to the coast', ['Parent1', 'Kid1'], FAMILY)).toBe(
+			'Drive to the coast'
+		);
+		expect(withoutLeadingNames('Kid2 Kid1 bvb training', ['Kid1', 'Kid2'], FAMILY)).toBe(
+			'Bvb training'
+		);
+		expect(withoutLeadingNames('K1 & K2 swim', ['Kid1', 'Kid2'], FAMILY)).toBe('Swim');
+	});
+
+	it('keeps names mid-title, untagged names, and a title that is only a name', () => {
+		expect(withoutLeadingNames('Lewis bday for Kid1', ['Kid1'], FAMILY)).toBe(
+			'Lewis bday for Kid1'
+		);
+		expect(withoutLeadingNames('Kid1 swim', [], FAMILY)).toBe('Kid1 swim');
+		expect(withoutLeadingNames('Kid1', ['Kid1'], FAMILY)).toBe('Kid1');
+		expect(withoutLeadingNames('Kid1s party', ['Kid1'], FAMILY)).toBe('Kid1s party');
 	});
 });

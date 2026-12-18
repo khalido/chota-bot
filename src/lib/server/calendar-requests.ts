@@ -487,7 +487,7 @@ async function byCard(messageId: string): Promise<Row | undefined> {
 
 /** Pending requests, newest first: for a parent saying no in chat. */
 export async function pendingRequests(): Promise<
-	{ id: number; requester: string; events: string[] }[]
+	{ id: number; requester: string; events: string[]; createdAt: Date }[]
 > {
 	const rows = await db
 		.select()
@@ -498,7 +498,8 @@ export async function pendingRequests(): Promise<
 	return rows.map((r) => ({
 		id: r.id,
 		requester: r.requester,
-		events: (JSON.parse(r.events) as NewEvent[]).map(eventLine)
+		events: (JSON.parse(r.events) as NewEvent[]).map(eventLine),
+		createdAt: r.createdAt
 	}));
 }
 

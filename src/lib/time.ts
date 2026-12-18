@@ -191,3 +191,22 @@ function ordinal(n: number): string {
 function pad(n: number): string {
 	return n.toString().padStart(2, '0');
 }
+
+/** The start of `now`'s Sydney day. Midnight's own offset, taken from the day
+ *  before: on a daylight-saving day the clocks change at 2 or 3 am, so midnight
+ *  still has the evening before's offset. */
+export function sydneyMidnight(now: Date = new Date()): Date {
+	const ymd = sydneyYMD(now);
+	return new Date(`${ymd}T00:00:00${sydneyOffset(sydneyNoon(ymdAddDays(ymd, -1)))}`);
+}
+
+/** "just now", "4m ago", "3h ago", "2d ago": how long since `then`. */
+export function ago(then: Date | string | undefined, now: Date = new Date()): string {
+	if (!then) return '—';
+	const min = Math.floor((now.getTime() - new Date(then).getTime()) / 60_000);
+	if (min < 1) return 'just now';
+	if (min < 60) return `${min}m ago`;
+	const hr = Math.floor(min / 60);
+	if (hr < 24) return `${hr}h ago`;
+	return `${Math.floor(hr / 24)}d ago`;
+}

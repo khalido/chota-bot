@@ -1,113 +1,136 @@
 <script lang="ts">
+	import PageHeader from '#lib/components/admin/PageHeader.svelte';
+	import StatusDot from '#lib/components/admin/StatusDot.svelte';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import { errorMessage } from '#lib/utils.ts';
-	import { resolve } from '$app/paths';
+	import { ago } from '#lib/time.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
-	let printing = $state<string | null>(null);
-	let result = $state<string | null>(null);
+	let busy = $state<string | null>(null);
+	let result = $state<{ ok: boolean; text: string } | null>(null);
+	let tomorrow = $state(false);
 
-	function imgSrc(kind: string): string {
-		return `/api/print/${kind}?format=png`;
-	}
+	const day = $derived(tomorrow ? '?day=tomorrow' : '');
 
-	async function fire(kind: string, label: string, query: string) {
-		printing = label;
+	/** POST /api/print/<who>; `{ mode: 'image' }` prints the image, as the morning job does. */
+	async function print(who: string, label: string, options: Record<string, string>) {
+		busy = who;
 		result = null;
+		const q = new URLSearchParams({ ...options, ...(tomorrow ? { day: 'tomorrow' } : {}) });
 		try {
-			const res = await fetch(`/api/print/${kind}${query}`, { method: 'POST' });
+			const res = await fetch(`/api/print/${who}?${q}`, { method: 'POST' });
 			const b = await res.json();
-			const meta = b.lines != null ? `${b.lines} lines, ${b.bytes}b` : `${b.bytes}b`;
-			result = b.ok ? `✓ ${label}: ${meta} (${b.mode})` : `✗ ${label}: ${b.error ?? 'failed'}`;
+			result = b.ok
+				? { ok: true, text: `Printed ${label} (${b.mode}, ${b.bytes} bytes)` }
+				: { ok: false, text: `${label}: ${b.error ?? 'failed'}` };
 		} catch (e) {
-			result = `✗ ${label}: ${errorMessage(e)}`;
+			result = { ok: false, text: `${label}: ${errorMessage(e)}` };
 		} finally {
-			printing = null;
+			busy = null;
 		}
 	}
 </script>
 
-<svelte:head><title>Chota — Print preview</title></svelte:head>
-
-<div class="mx-auto min-h-screen max-w-6xl space-y-6 bg-slate-100 p-6 dark:bg-neutral-950">
-	<header class="flex items-baseline justify-between">
-		<div>
-			<h1 class="text-2xl font-light tracking-tight text-slate-900 dark:text-neutral-100">
-				Print preview
-			</h1>
-			<p class="text-sm text-slate-500 dark:text-neutral-500">
-				Plain text (debug) + rendered image, side by side. Buttons send to the printer.
-			</p>
-		</div>
-		<a
-			href={resolve('admin')}
-			class="text-sm text-slate-500 hover:text-slate-700 dark:text-neutral-500 dark:hover:text-neutral-300"
-			>← admin</a
+<PageHeader title="Print">
+	{#snippet meta()}
+		<span class="inline-flex items-center gap-1.5">
+			<StatusDot tone={data.printerOk ? 'ok' : 'bad'} />
+			{data.printer}
+		</span>
+		{#if data.lastPrint}· last printed {ago(data.lastPrint.at, data.now)}{/if}
+		{#if data.next}· next {data.next}{/if}
+	{/snippet}
+	{#snippet actions()}
+		<Button
+			variant={tomorrow ? 'default' : 'outline'}
+			size="sm"
+			onclick={() => (tomorrow = !tomorrow)}
 		>
-	</header>
-
-	{#if result}
-		<section
-			class="rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200 dark:bg-neutral-900 dark:ring-neutral-800"
+			{tomorrow ? "Showing tomorrow's" : 'Show tomorrow'}
+		</Button>
+		<Button
+			variant="outline"
+			size="sm"
+			disabled={busy !== null}
+			onclick={() => print('test', 'test sheet', {})}
 		>
-			<span class="font-mono text-xs text-slate-600 dark:text-neutral-400">{result}</span>
-		</section>
-	{/if}
+			Print test sheet
+		</Button>
+	{/snippet}
+</PageHeader>
 
-	{#each data.kinds as kind (kind)}
-		<section
-			class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200 dark:bg-neutral-900 dark:ring-neutral-800"
-		>
-			<div class="mb-3 flex flex-wrap items-center gap-2">
-				<h2
-					class="mr-2 text-xs font-semibold tracking-wider text-slate-500 uppercase dark:text-neutral-500"
-				>
-					{kind}
-				</h2>
-				<button
-					type="button"
-					disabled={printing !== null}
-					onclick={() => fire(kind, `${kind}-A`, '')}
-					class="rounded-md bg-slate-900 px-3 py-1 text-xs font-medium text-white hover:bg-slate-700 disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900"
-					>{printing === `${kind}-A` ? '...' : 'print text A'}</button
-				>
-				<button
-					type="button"
-					disabled={printing !== null}
-					onclick={() => fire(kind, `${kind}-B`, '?font=b')}
-					class="rounded-md bg-slate-900 px-3 py-1 text-xs font-medium text-white hover:bg-slate-700 disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900"
-					>{printing === `${kind}-B` ? '...' : 'print text B'}</button
-				>
-				<button
-					type="button"
-					disabled={printing !== null}
-					onclick={() => fire(kind, `${kind}-mix`, '?mix=1')}
-					class="rounded-md bg-slate-900 px-3 py-1 text-xs font-medium text-white hover:bg-slate-700 disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900"
-					>{printing === `${kind}-mix` ? '...' : 'print text mixed'}</button
-				>
-				<button
-					type="button"
-					disabled={printing !== null}
-					onclick={() => fire(kind, `${kind}-img`, '?mode=image')}
-					class="rounded-md bg-emerald-700 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-600 disabled:opacity-50"
-					>{printing === `${kind}-img` ? '...' : 'print image'}</button
-				>
-			</div>
+{#if result}
+	<p class={['text-sm', result.ok ? 'text-muted-foreground' : 'text-red-600 dark:text-red-400']}>
+		{result.text}
+	</p>
+{/if}
 
-			<div class="grid gap-5 md:grid-cols-2">
-				<pre
-					class="overflow-auto rounded bg-slate-50 p-3 font-mono text-xs leading-snug text-slate-800 dark:bg-neutral-950 dark:text-neutral-200">{data
-						.texts[kind]}</pre>
-				<div class="overflow-auto rounded bg-slate-50 p-3 dark:bg-neutral-950">
-					<img
-						src={imgSrc(kind)}
-						alt="{kind} render"
-						class="mx-auto block bg-white shadow"
-						style="image-rendering: pixelated;"
-					/>
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+	{#each data.sheets as s (s.who)}
+		<Card.Root class="gap-3 py-4">
+			<Card.Header class="flex items-start gap-2 px-4">
+				<div class="flex-1">
+					<Card.Title>{s.label}</Card.Title>
+					<Card.Description>{s.kind}</Card.Description>
 				</div>
-			</div>
-		</section>
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger>
+						{#snippet child({ props })}
+							<Button {...props} variant="outline" size="sm" aria-label="More print options"
+								>⋯</Button
+							>
+						{/snippet}
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content align="end">
+						<DropdownMenu.Item onclick={() => print(s.who, s.label, { font: 'b' })}
+							>Print as text, font B</DropdownMenu.Item
+						>
+						<DropdownMenu.Item onclick={() => print(s.who, s.label, {})}
+							>Print as text, font A</DropdownMenu.Item
+						>
+						<DropdownMenu.Item onclick={() => print(s.who, s.label, { mix: '1' })}
+							>Print as text, mixed</DropdownMenu.Item
+						>
+						<DropdownMenu.Separator />
+						<DropdownMenu.Item>
+							{#snippet child({ props })}
+								<a {...props} href="/api/print/{s.who}{day}" target="_blank" rel="noopener"
+									>Open as text</a
+								>
+							{/snippet}
+						</DropdownMenu.Item>
+						<DropdownMenu.Item>
+							{#snippet child({ props })}
+								<a {...props} href="/print/{s.who}{day}" target="_blank" rel="noopener"
+									>Open the sheet</a
+								>
+							{/snippet}
+						</DropdownMenu.Item>
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+				<Button
+					size="sm"
+					disabled={busy !== null}
+					onclick={() => print(s.who, s.label, { mode: 'image' })}
+				>
+					{busy === s.who ? 'Printing…' : 'Print'}
+				</Button>
+			</Card.Header>
+			<Card.Content class="px-4">
+				<!-- The sheet page itself (what the printer's image is taken from), at half size. -->
+				<div class="h-[34rem] overflow-hidden rounded-md border bg-white">
+					<iframe
+						title="{s.label} sheet"
+						src="/print/{s.who}{day}"
+						loading="lazy"
+						class="h-[68rem] w-[576px] origin-top-left scale-50 border-0"
+					></iframe>
+				</div>
+			</Card.Content>
+		</Card.Root>
 	{/each}
 </div>

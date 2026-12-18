@@ -11,6 +11,15 @@ Categories: `Added` `Changed` `Fixed` `Security` `Removed` `Deprecated`.
 
 ### Added
 
+- **Admin, redesigned:** one bar across every admin page, with a red dot on a tab when something there needs you, built from shadcn-svelte parts.
+  - **Overview** opens on what needs a parent (open alerts, calendar cards waiting for a 👍, a deploy that's behind), what runs next, how recently each source refreshed, whether WhatsApp and Telegram are connected, today's chat and AI spend, and the box.
+  - **Jobs** is one table, failing first, with each job's schedule in words, its last 12 runs and **Run now** for jobs that only fetch or check.
+  - **Chats** (new) shows each person's and group's conversation with chota: messages, tools used, cost.
+  - **Print** has a card per person showing today's sheet, with one Print button.
+  - **School** (was Sentral) shows today's periods and the school news on today's sheet.
+  - **Logs** gains search and filters.
+  - **Agent** can ask as a family member, to try kid mode.
+  - The raw tool output moved to **Data**.
 - **Kid mode:** a kid's message, in a DM or the family group, gets a short, friendly answer at their age (optional `born` year per kid in config), with web results kept family-friendly. Kids keep every tool, and anyone in the family can now change the aircon.
 - **Calendar events from chat, with a parent's yes:** send chota a schedule (a PDF, a flyer, a list) or say "add swim Saturday 9am", and it checks the family calendar for clashes and events already there, then sends a card. A parent adds them with a 👍 on the card (a typed "yes" never adds: text in a forwarded file could say it). A kid's request goes to both parents on WhatsApp. Weekly patterns become one repeating event, and the same event sent twice is added once. Needs a fresh Google sign-in at `/login`, since calendar access was read-only.
 - **School news on the kids' sheets:** ceremonies, camps, sign-ups and deadlines from the school's notices and calendar print under the timetable, three lines at most and only when there's something worth it. A notice that names the kid prints whatever its score. Friday's family sheet shows Monday's school events.
@@ -24,6 +33,8 @@ Categories: `Added` `Changed` `Fixed` `Security` `Removed` `Deprecated`.
 
 ### Fixed
 
+- **An empty TickTick to-do printed as a row of bells and nothing else.** The sheets now skip to-dos with no title.
+- **Names printed twice on the sheets.** "Kid1 swim (KID1)" now reads "Swim (KID1)": a name the tag already shows comes off the front of an event or to-do.
 - **Telegram allowlist (live 10 Nov):** only the exact `/start` command is answered for a chat that isn't on the list; everything else from that chat is dropped.
 - **Tomorrow's weather:** the forecast now covers the full 48 hours. Google sends 24 hours a page and only the first page was read, so a morning brief judged tomorrow on its first few hours.
 - **A stuck printer no longer blocks later prints:** every USB transfer has a time limit, so a printer that stops taking data fails that print instead of holding the printer for good.

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+	ago,
 	sydneyDateShort,
 	sydneyDayOfWeek,
 	sydneyHHMM,
@@ -159,5 +160,16 @@ describe('sydneyTimeOnDay', () => {
 		const target = sydneyTimeOnDay('08:00', anchor);
 		// 9 Dec 08:00 AEDT = 8 Dec 21:00 UTC
 		expect(target.toISOString()).toBe('2026-12-08T21:00:00.000Z');
+	});
+});
+
+describe('ago', () => {
+	it('says how long since, in the largest whole unit', () => {
+		const now = new Date('2026-12-18T12:00:00Z');
+		expect(ago(undefined, now)).toBe('—');
+		expect(ago(new Date('2026-12-18T11:59:40Z'), now)).toBe('just now');
+		expect(ago('2026-12-18T11:56:00Z', now)).toBe('4m ago');
+		expect(ago(new Date('2026-12-18T09:00:00Z'), now)).toBe('3h ago');
+		expect(ago(new Date('2026-12-16T11:00:00Z'), now)).toBe('2d ago');
 	});
 });

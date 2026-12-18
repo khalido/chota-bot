@@ -35,7 +35,7 @@ vi.mock('./whatsapp', () => ({ whatsappChannel: () => fakeChannel('whatsapp') })
 vi.mock('./triage', () => ({ triage: vi.fn(), triageHint: vi.fn(), photoIsActionable: vi.fn() }));
 vi.mock('./files', () => ({ pdfText: vi.fn(), saveFile: vi.fn() }));
 vi.mock('#lib/server/transcribe.ts', () => ({ transcribeAudio: vi.fn() }));
-vi.mock('#lib/server/agent/prompts.ts', () => ({ GROUP_HINT: '[group]' }));
+vi.mock('#lib/server/agent/prompts.ts', () => ({ personaHint: () => undefined }));
 vi.mock('#lib/server/log.ts', () => import('#lib/server/log.mock.ts'));
 
 const runs: { messages: { role: string; content: unknown }[]; sessionId: string }[] = [];

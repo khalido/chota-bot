@@ -14,7 +14,7 @@
 import type { BriefData } from './brief';
 import type { SchedulePeriod } from '#lib/server/tools/sentral.ts';
 import { getConfig } from '#lib/server/config.ts';
-import { parseEventPeople } from '#lib/server/people.ts';
+import { parseEventPeople, withoutLeadingNames } from '#lib/server/people.ts';
 import { beachSummary } from '#lib/server/tools/beach.ts';
 import { sydneyDayOfWeek, sydneyNoon, sydneyTimeRange } from '#lib/time.ts';
 import {
@@ -158,15 +158,25 @@ function ownTodos(d: BriefData, who: string) {
 	return d.todos
 		.filter((t) => t.people.some((p) => p.toLowerCase() === who.toLowerCase()))
 		.sort((a, b) => taskRank(a.when) - taskRank(b.when))
-		.map((t) => ({ title: t.title, when: t.when, people: t.people, daysLate: t.daysLate }));
+		.map((t) => ({
+			title: withoutLeadingNames(t.title, t.people, d.family),
+			when: t.when,
+			people: t.people,
+			daysLate: t.daysLate
+		}));
+}
+
+/** An event's people chips, and its title without the names the chips show. */
+function tagged(summary: string, d: BriefData) {
+	const people = parseEventPeople(summary, d.family);
+	return { summary: withoutLeadingNames(summary, people, d.family), people };
 }
 
 /** The shared calendar events for the day, with parsed people chips. */
 function dayEvents(d: BriefData) {
 	return d.events.map((e) => ({
 		time: e.isAllDay ? 'all day' : sydneyTimeRange(e.start, e.end),
-		summary: e.summary,
-		people: parseEventPeople(e.summary, d.family)
+		...tagged(e.summary, d)
 	}));
 }
 
@@ -178,8 +188,7 @@ function dayEvents(d: BriefData) {
 function weekendEventRows(d: BriefData) {
 	return (d.weekendEvents ?? []).map((e) => ({
 		time: `${sydneyDayOfWeek(e.start)} ${e.isAllDay ? 'all day' : sydneyTimeRange(e.start, e.end)}`,
-		summary: e.summary,
-		people: parseEventPeople(e.summary, d.family)
+		...tagged(e.summary, d)
 	}));
 }
 
@@ -305,7 +314,7 @@ function familyTodaySection(d: BriefData): PrintSectionBody | null {
 		.slice()
 		.sort((a, b) => taskRank(a.when) - taskRank(b.when))
 		.map((t) => ({
-			title: t.title,
+			title: withoutLeadingNames(t.title, t.people, d.family),
 			when: t.when,
 			// "Todos" chip on unassigned — matches the per-recipient `todosSection`
 			// below. "Family" was unclear for kids; "Todos" reads as "anyone".
@@ -334,7 +343,7 @@ function todosSection(d: BriefData): PrintSectionBody | null {
 		.filter((t) => t.people.length === 0 || t.people.some((p) => kidSet.has(p.toLowerCase())))
 		.sort((a, b) => taskRank(a.when) - taskRank(b.when))
 		.map((t) => ({
-			title: t.title,
+			title: withoutLeadingNames(t.title, t.people, d.family),
 			when: t.when,
 			// "Todos" rather than "Family" on unassigned chips — kids parse it
 			// as "tasks anyone can do" more naturally than the word "Family".

@@ -174,7 +174,7 @@ describe('print pipeline', () => {
 
 			03 TODAY
 			8:30-9am     Drop car for service
-			3:30-4:15pm  Kid1 lesson  (Kid1)
+			3:30-4:15pm  Lesson  (Kid1)
 			all day      Bin night
 
 			04 TODOS
@@ -231,7 +231,7 @@ describe('print pipeline', () => {
 
 			03 TODAY
 			8:30-9am     Drop car for service
-			3:30-4:15pm  Kid1 lesson  (Kid1)
+			3:30-4:15pm  Lesson  (Kid1)
 			all day      Bin night
 
 			04 TODOS
@@ -280,7 +280,7 @@ describe('print pipeline', () => {
 
 			02 TODAY
 			8:30-9am     Drop car for service
-			3:30-4:15pm  Kid1 lesson  (Kid1)
+			3:30-4:15pm  Lesson  (Kid1)
 			all day      Bin night
 			             Renew car rego  (Parent1)
 
@@ -329,7 +329,7 @@ describe('print pipeline', () => {
 
 			02 TODAY
 			8:30-9am     Drop car for service
-			3:30-4:15pm  Kid1 lesson  (Kid1)
+			3:30-4:15pm  Lesson  (Kid1)
 			all day      Bin night
 			overdue      Pack swimming gear  (Kid1)
 			overdue      Return library books  (Kid2)
@@ -383,7 +383,7 @@ describe('print pipeline', () => {
 
 			02 TOMORROW
 			8:30-9am     Drop car for service
-			3:30-4:15pm  Kid1 lesson  (Kid1)
+			3:30-4:15pm  Lesson  (Kid1)
 			all day      Bin night
 			             Renew car rego  (Parent1)
 

@@ -7,8 +7,8 @@ vi.mock('./triage', () => ({ triage: vi.fn(), triageHint: vi.fn() }));
 vi.mock('#lib/server/agent/index.ts', () => ({ runAgentStream: vi.fn() }));
 vi.mock('#lib/server/agent/history.ts', () => ({}));
 vi.mock('#lib/server/agent/prompts.ts', () => ({
-	GROUP_HINT: '[group]',
-	kidHint: (name: string, born?: number) => `[kid ${name} ${born ?? '?'}]`
+	personaHint: (p: { name: string } | null, isDM: boolean) =>
+		`[${p?.name ?? 'nobody'} ${isDM ? 'dm' : 'group'}]`
 }));
 vi.mock('#lib/server/log.ts', () => import('#lib/server/log.mock.ts'));
 
@@ -60,13 +60,10 @@ describe('followsBot', () => {
 
 describe('turnHint', () => {
 	const kid = { name: 'Kid1', role: 'kid' as const, aliases: [], born: 2014 };
-	const parent = { name: 'Parent1', role: 'parent' as const, aliases: [] };
 
-	it('adds the kid hint for a kid, in a DM or a group, and nothing for a parent DM', () => {
-		expect(turnHint(msg({ isDM: true, person: kid }))).toBe('[kid Kid1 2014]');
-		expect(turnHint(msg({ person: kid }))).toBe('[group]\n[kid Kid1 2014]');
-		expect(turnHint(msg({ person: parent }))).toBe('[group]');
-		expect(turnHint(msg({ isDM: true, person: parent }))).toBeUndefined();
+	it('passes the person and DM-or-group to personaHint', () => {
+		expect(turnHint(msg({ isDM: true, person: kid }))).toBe('[Kid1 dm]');
+		expect(turnHint(msg({ person: kid }))).toBe('[Kid1 group]');
 	});
 
 	it('uses the triage note alone on a quiet turn', () => {

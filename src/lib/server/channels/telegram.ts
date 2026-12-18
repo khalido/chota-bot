@@ -25,11 +25,11 @@ import { getConfig, getFamily } from '#lib/server/config.ts';
 import { composeImage } from '#lib/server/print/composers.ts';
 import { getRecipients, FAMILY_RECIPIENT } from '#lib/server/print/sections.ts';
 import { streamRichReply } from '#lib/server/telegram/stream.ts';
-import { log, logErr } from '#lib/server/log.ts';
+import { errorMessage, log, logErr } from '#lib/server/log.ts';
 import { registerAlertChannel } from '#lib/server/alerts.ts';
 import { recordSent, sessionKeyFor } from '#lib/server/agent/history.ts';
 import { cleanLinks } from '#lib/server/links.ts';
-import type { Channel, Incoming, Outgoing } from './types';
+import type { Channel, ChannelStatus, Incoming, Outgoing } from './types';
 
 const SCOPE = 'telegram';
 
@@ -91,9 +91,12 @@ export function telegramChannel(): Channel | null {
 		return String(sent.message_id);
 	};
 
+	let polling: ChannelStatus = { tone: 'warn', text: 'starting', since: new Date() };
+
 	return {
 		name: 'telegram',
 		send,
+		status: () => polling,
 
 		async start(onMessage) {
 			// Alerts (failed jobs, printer problems) go to the notify chats.
@@ -233,6 +236,7 @@ export function telegramChannel(): Channel | null {
 					// server-side. Reactions-as-input would add 'message_reaction'.
 					allowed_updates: ['message', 'callback_query'],
 					onStart: async (info) => {
+						polling = { tone: 'ok', text: 'polling', since: new Date() };
 						log(SCOPE, `polling as @${info.username}`);
 						await bot.api
 							.setMyCommands([
@@ -246,7 +250,10 @@ export function telegramChannel(): Channel | null {
 							.catch((err) => logErr(SCOPE, 'setMyCommands failed', err));
 					}
 				})
-				.catch((err) => logErr(SCOPE, 'bot.start() failed — polling not running', err));
+				.catch((err) => {
+					polling = { tone: 'bad', text: `stopped: ${errorMessage(err)}`, since: new Date() };
+					logErr(SCOPE, 'bot.start() failed — polling not running', err);
+				});
 		},
 
 		async stop() {

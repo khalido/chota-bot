@@ -5,6 +5,7 @@ import { DisconnectReason } from '@oxidezap/baileyrs';
 import {
 	afterClose,
 	CLIENT_OUTDATED,
+	connStatusOf,
 	markRead,
 	afterConnectFailed,
 	notConnected,
@@ -101,5 +102,17 @@ describe('markRead', () => {
 		const readMessages = vi.fn();
 		await markRead({ readMessages }, undefined);
 		expect(readMessages).not.toHaveBeenCalled();
+	});
+});
+
+describe('connStatusOf', () => {
+	it('says connected, or why not, with the time it changed', () => {
+		const since = new Date('2026-12-18T02:00:00Z');
+		expect(connStatusOf({ kind: 'open' }, since)).toEqual({ tone: 'ok', text: 'connected', since });
+		expect(connStatusOf({ kind: 'connecting' }, since).tone).toBe('warn');
+		expect(connStatusOf({ kind: 'dead', reason: 'logged-out' }, since)).toMatchObject({
+			tone: 'bad',
+			text: 'logged out; re-link it on the bot phone'
+		});
 	});
 });

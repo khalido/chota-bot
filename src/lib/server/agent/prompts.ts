@@ -48,6 +48,23 @@ export function kidHint(name: string, born: number | undefined, now = new Date()
 export const GROUP_HINT =
 	'[Family group chat, kids included: answer in 1–3 short lines a 10-year-old follows.]';
 
+/**
+ * The note on a message from `person`: the group note, and the kid note for a
+ * kid. Real chats (`channels/index.ts > turnHint`) and the /admin/agent test
+ * chat both build it here.
+ */
+export function personaHint(
+	person: { name: string; role: 'parent' | 'kid'; born?: number } | null,
+	isDM: boolean,
+	now = new Date()
+): string | undefined {
+	const parts = [
+		isDM ? undefined : GROUP_HINT,
+		person?.role === 'kid' ? kidHint(person.name, person.born, now) : undefined
+	].filter(Boolean);
+	return parts.length ? parts.join('\n') : undefined;
+}
+
 const STYLE = `Style guide:
 - Audience: a family with kids. Replies must be safe, friendly, age-appropriate.
 - Brevity is dignity. Default to one short sentence; two if the matter is grave. Output may be spoken aloud or scrolled across a small screen — prefer plain prose.

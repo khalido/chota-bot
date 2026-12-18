@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import PageHeader from '#lib/components/admin/PageHeader.svelte';
 	import {
 		Empty,
 		EmptyHeader,
@@ -7,6 +7,9 @@
 		EmptyDescription
 	} from '#lib/components/ui/empty/index.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
 	import { SYDNEY_TZ } from '#lib/time.ts';
 	import type { PageData } from './$types';
 	import type { LogEntry } from '../../api/admin/logs/+server';
@@ -14,17 +17,38 @@
 	let { data }: { data: PageData } = $props();
 
 	// Reactive entries — initial set from the server load, replaced by the
-	// poll. `data.entries` / `data.total` only seed on first paint;
+	// poll. `data.entries` only seeds on first paint;
 	// subsequent updates land via fetch + assignment in poll().
 	// svelte-ignore state_referenced_locally
 	let entries = $state<LogEntry[]>(data.entries);
-	// svelte-ignore state_referenced_locally
-	let total = $state(data.total);
 	let lastPoll = $state(new Date());
 	let polling = $state(false);
 	let level = $state<'ALL' | 'INFO' | 'WARN' | 'ERROR'>('ALL');
 
-	const filtered = $derived(level === 'ALL' ? entries : entries.filter((e) => e.level === level));
+	let scope = $state('');
+	let search = $state('');
+	/** The row opened by a click, by its time and source (positions move on each refresh). */
+	let opened = $state<string | null>(null);
+	const rowKey = (e: LogEntry) => `${e.timestamp}|${e.logger}|${e.message.slice(0, 40)}`;
+
+	/** Each part of the app that logged in this tail, for the filter. */
+	const scopes = $derived([...new Set(entries.map((e) => e.logger))].sort());
+	/** Newest first; level, part of the app and text filters. */
+	const filtered = $derived(
+		entries
+			.filter(
+				(e) =>
+					(level === 'ALL' || e.level === level) &&
+					(!scope || e.logger === scope) &&
+					(!search ||
+						`${e.message} ${JSON.stringify(e.properties ?? {})}`
+							.toLowerCase()
+							.includes(search.toLowerCase()))
+			)
+			.toReversed()
+	);
+	const showDetails = (e: LogEntry) =>
+		opened === rowKey(e) || ((e.level === 'ERROR' || e.level === 'WARN') && !!e.properties);
 
 	async function poll() {
 		if (polling) return;
@@ -34,7 +58,6 @@
 			if (r.ok) {
 				const body = await r.json();
 				entries = body.entries;
-				total = body.total;
 				lastPoll = new Date();
 			}
 		} finally {
@@ -42,29 +65,12 @@
 		}
 	}
 
-	// Auto-refresh every 30s, but only while this tab is the user's foreground
-	// tab — when they switch away (kiosk dashboard, another browser tab), we
-	// pause to save network + render churn. Visibility-aware polling.
-	onMount(() => {
-		let intervalId: ReturnType<typeof setInterval> | null = null;
-
-		const start = () => {
-			if (intervalId) return;
-			intervalId = setInterval(poll, 30_000);
-		};
-		const stop = () => {
-			if (intervalId) clearInterval(intervalId);
-			intervalId = null;
-		};
-
-		const visibility = () => (document.hidden ? stop() : start());
-		document.addEventListener('visibilitychange', visibility);
-		start();
-
-		return () => {
-			stop();
-			document.removeEventListener('visibilitychange', visibility);
-		};
+	// Auto-refresh every 30s, only while this browser tab is in front.
+	let visible = $state(true);
+	$effect(() => {
+		if (!visible) return;
+		const id = setInterval(poll, 30_000);
+		return () => clearInterval(id);
 	});
 
 	function levelClass(l: string): string {
@@ -94,72 +100,75 @@
 	}
 </script>
 
-<svelte:head><title>Chota — admin · logs</title></svelte:head>
+<svelte:document onvisibilitychange={() => (visible = !document.hidden)} />
 
-<div class="mx-auto max-w-5xl px-4 py-6">
-	<header class="mb-4 flex flex-wrap items-baseline gap-3">
-		<h1 class="text-2xl font-light tracking-tight text-slate-900 dark:text-neutral-100">Logs</h1>
-		<span class="text-sm text-slate-500 dark:text-neutral-500">
-			tail · {filtered.length} of {entries.length} loaded · {total} on disk
-		</span>
-		<span class="ml-auto text-xs text-slate-500 dark:text-neutral-500">
-			last poll {justTime(lastPoll.toISOString())}{polling ? ' · polling…' : ''}
-		</span>
-	</header>
+<PageHeader title="Logs">
+	{#snippet meta()}{filtered.length} of the last {entries.length} lines · refreshes every 30 s{/snippet}
+	{#snippet actions()}<span class="text-xs text-muted-foreground"
+			>checked {justTime(lastPoll.toISOString())}{polling ? ' · checking…' : ''}</span
+		>{/snippet}
+</PageHeader>
 
-	<div class="mb-3 flex flex-wrap items-center gap-2">
+<div class="flex flex-wrap items-center gap-2">
+	<ButtonGroup.Root>
 		{#each ['ALL', 'INFO', 'WARN', 'ERROR'] as const as l (l)}
 			<Button variant={level === l ? 'default' : 'outline'} size="sm" onclick={() => (level = l)}>
-				{l}
+				{l === 'ALL' ? 'All' : l === 'INFO' ? 'Info' : l === 'WARN' ? 'Warnings' : 'Errors'}
 			</Button>
 		{/each}
-		<Button variant="ghost" size="sm" onclick={poll} disabled={polling}>refresh now</Button>
-	</div>
-
-	{#if filtered.length === 0}
-		<Empty>
-			<EmptyHeader>
-				<EmptyTitle>No matching log lines</EmptyTitle>
-				<EmptyDescription>
-					{#if level === 'ALL'}
-						The log file is empty or unreadable. Check <code>data/logs/chota.log</code> exists + has content.
-					{:else}
-						No <code>{level}</code> entries in the last {entries.length} lines.
-					{/if}
-				</EmptyDescription>
-			</EmptyHeader>
-		</Empty>
-	{:else}
-		<!--
-		  Plain monospace tail. Each row: time · level · scope · message.
-		  Click a row to toggle the `properties` JSON below it. Keeping the
-		  detail render inline (no popover) so users can compare adjacent
-		  events without losing the tail context.
-		-->
-		<div
-			class="overflow-x-auto rounded-md border border-slate-200 bg-white text-xs dark:border-neutral-800 dark:bg-neutral-950"
-		>
-			<table class="w-full font-mono">
-				<tbody>
-					{#each filtered as e, i (i)}
-						<tr class="border-b border-slate-100 last:border-b-0 dark:border-neutral-900">
-							<td class="w-20 px-3 py-1 text-slate-400 dark:text-neutral-600"
-								>{justTime(e.timestamp)}</td
-							>
-							<td class={['w-14 px-1 py-1', levelClass(e.level)]}>{e.level}</td>
-							<td class="w-32 truncate px-2 py-1 text-slate-500 dark:text-neutral-500"
-								>{e.logger}</td
-							>
-							<td class="px-2 py-1 text-slate-800 dark:text-neutral-200">{e.message}</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
-	{/if}
-
-	<p class="mt-4 text-xs text-slate-500 dark:text-neutral-500">
-		Auto-refreshes every 30s while this tab is focused. Source:
-		<code>data/logs/chota.log</code> (JSON lines, LogTape rotating sink).
-	</p>
+	</ButtonGroup.Root>
+	<select
+		bind:value={scope}
+		aria-label="Part of the app"
+		class="h-8 rounded-md border bg-background px-2 text-sm"
+	>
+		<option value="">All parts</option>
+		{#each scopes as s (s)}<option value={s}>{s.replace(/^chota\./, '')}</option>{/each}
+	</select>
+	<Input bind:value={search} placeholder="Search" class="h-8 w-56" />
+	<Button variant="ghost" size="sm" onclick={poll} disabled={polling}>Refresh now</Button>
 </div>
+
+{#if filtered.length === 0}
+	<Empty>
+		<EmptyHeader>
+			<EmptyTitle>No matching log lines</EmptyTitle>
+			<EmptyDescription>
+				{#if entries.length === 0}
+					The log file is empty or unreadable. Check <code>data/logs/chota.log</code> exists and has content.
+				{:else}
+					Nothing in the last {entries.length} lines matches these filters.
+				{/if}
+			</EmptyDescription>
+		</EmptyHeader>
+	</Empty>
+{:else}
+	<Card.Root class="overflow-x-auto py-0 text-xs">
+		<table class="w-full font-mono">
+			<tbody>
+				{#each filtered as e, i (rowKey(e) + i)}
+					<tr
+						class="cursor-pointer border-b last:border-b-0 hover:bg-muted/50"
+						onclick={() => (opened = opened === rowKey(e) ? null : rowKey(e))}
+					>
+						<td class="w-20 px-3 py-1 align-top text-muted-foreground">{justTime(e.timestamp)}</td>
+						<td class={['w-14 px-1 py-1 align-top', levelClass(e.level)]}>{e.level}</td>
+						<td class="w-32 truncate px-2 py-1 align-top text-muted-foreground"
+							>{e.logger.replace(/^chota\./, '')}</td
+						>
+						<td class="px-2 py-1">
+							{e.message}
+							{#if showDetails(e) && e.properties}
+								<pre class="mt-1 whitespace-pre-wrap text-muted-foreground">{JSON.stringify(
+										e.properties,
+										null,
+										2
+									)}</pre>
+							{/if}
+						</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</Card.Root>
+{/if}

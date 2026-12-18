@@ -280,6 +280,8 @@ export async function gatherBrief({
 	// resolved to its assignees (a person tag, else a name in the title); tasks
 	// outside the window or without a due date are dropped.
 	const todos: Todo[] = (familyLists.find(listIs('family'))?.tasks ?? []).flatMap((t) => {
+		// An empty task (no title) is a slip in TickTick, not a to-do: skip it (KO, 18 Dec).
+		if (!t.title?.trim()) return [];
 		const when = taskWhen(t.dueDate, ref);
 		if (!when) return [];
 		const people = parseTaskPeople(t.title, t.tags, config.family ?? [], t.assigneeUsername);

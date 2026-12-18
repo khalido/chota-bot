@@ -8,7 +8,7 @@
  */
 import { eq } from 'drizzle-orm';
 import { chotaAgent, MODEL } from '#lib/server/agent/index.ts';
-import { getConfig } from '#lib/server/config.ts';
+import { getConfig, getFamily } from '#lib/server/config.ts';
 import { db } from '#lib/server/db/index.ts';
 import { account } from '#lib/server/db/auth.schema.ts';
 
@@ -50,5 +50,7 @@ export const load: PageServerLoad = async () => {
 		books: !!GOOGLE_BOOKS_API_KEY && !!EXA_API_KEY
 	};
 
-	return { model: MODEL, tools, health };
+	const people = getFamily().map((p) => ({ name: p.name, role: p.role }));
+
+	return { model: MODEL, tools, health, people };
 };

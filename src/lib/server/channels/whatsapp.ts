@@ -42,7 +42,14 @@ import {
 } from './whatsapp-message';
 import { toWhatsApp } from './whatsapp-format';
 import { FAILED, THINKING, toolEmoji, WRITE_TOOLS } from './reactions';
-import { afterClose, afterConnectFailed, markRead, notConnected, type Conn } from './whatsapp-conn';
+import {
+	afterClose,
+	afterConnectFailed,
+	connStatusOf,
+	markRead,
+	notConnected,
+	type Conn
+} from './whatsapp-conn';
 import type { Channel, Incoming, Outgoing, Reaction } from './types';
 
 const SCOPE = 'whatsapp';
@@ -93,6 +100,14 @@ export function whatsappChannel(): Channel | null {
 	const botNumber: string = configured;
 	let sock: Socket | undefined;
 	let conn: Conn = { kind: 'idle' };
+	/** When `conn` last changed kind, for /admin. */
+	let connSince = new Date();
+	/** Every change of `conn` goes through here, so `since` is when it changed. */
+	const setConn = (next: Conn) => {
+		if (next.kind !== conn.kind) connSince = new Date();
+		conn = next;
+	};
+	const connStatus = () => connStatusOf(conn, connSince);
 	let stopped = false;
 	/** The alert key of the pairing code last sent — each code is its own
 	 *  alert, so a fresh code after a restart isn't swallowed as a repeat. */
@@ -138,7 +153,7 @@ export function whatsappChannel(): Channel | null {
 					}
 					if (stopped) return;
 					const next = afterConnectFailed(failures, Date.now());
-					conn = next;
+					setConn(next);
 					scheduleConnect(onMessage, next.until - Date.now());
 				});
 			},
@@ -147,7 +162,7 @@ export function whatsappChannel(): Channel | null {
 	}
 
 	async function connect(onMessage: (m: Incoming) => Promise<void>) {
-		conn = { kind: 'connecting' };
+		setConn({ kind: 'connecting' });
 		const { state } = await useMultiFileAuthState(AUTH_DIR);
 		// The bundled WA Web version is rejected (405); ask web.whatsapp.com.
 		// When the fetch fails it quietly returns the bundled version instead, which
@@ -164,7 +179,7 @@ export function whatsappChannel(): Channel | null {
 		const onUpdate = async ({ connection, lastDisconnect, qr }: Partial<ConnectionState>) => {
 			if (qr && !state.creds.registered && !askedCode) {
 				askedCode = true;
-				conn = { kind: 'pairing' };
+				setConn({ kind: 'pairing' });
 				const code = await s.requestPairingCode(botNumber.replace(/\D/g, ''));
 				const pretty = `${code.slice(0, 4)}-${code.slice(4)}`;
 				log(SCOPE, `pairing code ${pretty}`);
@@ -177,7 +192,7 @@ export function whatsappChannel(): Channel | null {
 				);
 			}
 			if (connection === 'open') {
-				conn = { kind: 'open' };
+				setConn({ kind: 'open' });
 				failures = 0;
 				log(SCOPE, `connected as ${userOf(s.user?.id)}`);
 				if (pairKey) await clearAlert(pairKey, { recovered: 'WhatsApp linked' });
@@ -204,7 +219,7 @@ export function whatsappChannel(): Channel | null {
 				logErr(SCOPE, 'closed with 500, cause', cause ?? 'none given');
 			}
 			const next = afterClose(code, err?.data?.expire, Date.now());
-			conn = next;
+			setConn(next);
 			if (next.kind === 'dead') {
 				if (next.reason === 'rejected') {
 					log(SCOPE, 'WhatsApp rejected the client version (405); not reconnecting');
@@ -271,6 +286,7 @@ export function whatsappChannel(): Channel | null {
 	return {
 		name: 'whatsapp',
 		send,
+		status: connStatus,
 
 		async start(onMessage, reactionHandler) {
 			onReaction = reactionHandler;
@@ -293,7 +309,7 @@ export function whatsappChannel(): Channel | null {
 
 		async stop() {
 			stopped = true;
-			conn = { kind: 'idle' };
+			setConn({ kind: 'idle' });
 			clearTimeout(retry);
 			sock?.end(undefined);
 			sock = undefined;

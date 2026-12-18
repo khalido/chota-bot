@@ -11,16 +11,13 @@ import { generateId, type ModelMessage } from 'ai';
 import { db } from '#lib/server/db/index.ts';
 import { chatMessage, chatSession } from '#lib/server/db/chat.schema.ts';
 import type { ChannelName } from '#lib/server/channels/types.ts';
-import { sydneyNoon, sydneyOffset, sydneyYMD, ymdAddDays } from '#lib/time.ts';
+import { sydneyMidnight } from '#lib/time.ts';
 import { runNote, type ToolPart, type turnStats } from './turns';
 
 /** What the agent has cost, across every chat, since midnight in Sydney (AI
  *  Gateway's own price per run). The daily limit reads this. */
 export function spentToday(now = new Date()): number {
-	// The offset at midnight, not now: on a daylight-saving day the clocks change
-	// at 2 or 3 am, so midnight still has the evening before's offset.
-	const ymd = sydneyYMD(now);
-	const midnight = new Date(`${ymd}T00:00:00${sydneyOffset(sydneyNoon(ymdAddDays(ymd, -1)))}`);
+	const midnight = sydneyMidnight(now);
 	const row = db
 		.select({ total: sql<number | null>`sum(${chatMessage.costUsd})` })
 		.from(chatMessage)

@@ -71,6 +71,20 @@ export interface Channel {
 	/** "Working on it" signal while the agent runs; returns a stop function. */
 	typing(m: Incoming): () => void;
 	react?(m: Incoming, emoji: string): Promise<void>;
+	/** Is it connected, in a few words (`/admin`). */
+	status(): ChannelStatus;
+}
+
+/** How a status dot reads on /admin. */
+export type Tone = 'ok' | 'warn' | 'bad' | 'off';
+
+export interface ChannelStatus {
+	/** ok connected, warn on the way (starting, reconnecting), bad needs a person. */
+	tone: Exclude<Tone, 'off'>;
+	/** "connected", "reconnecting", "logged out; re-link it on the bot phone". */
+	text: string;
+	/** Since when it has been in this state. */
+	since?: Date;
 }
 
 /** Someone reacted to one of the bot's messages (WhatsApp). */

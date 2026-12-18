@@ -14,7 +14,7 @@ import {
 	finalText,
 	runAgentStream
 } from '#lib/server/agent/index.ts';
-import { GROUP_HINT, kidHint } from '#lib/server/agent/prompts.ts';
+import { personaHint } from '#lib/server/agent/prompts.ts';
 import type { Asker } from '#lib/server/tools/content.ts';
 import {
 	appendMessage,
@@ -37,7 +37,7 @@ import { ThreadQueue } from './queue';
 import { photoIsActionable, triage, triageHint } from './triage';
 import { telegramChannel } from './telegram';
 import { whatsappChannel } from './whatsapp';
-import type { Channel, ChannelName, Incoming, Outgoing } from './types';
+import type { Channel, ChannelName, ChannelStatus, Incoming, Outgoing } from './types';
 import { onCardReaction, setDeliver } from '#lib/server/calendar-requests.ts';
 
 const SCOPE = 'channels';
@@ -61,11 +61,7 @@ const queue = new ThreadQueue<Turn>(runTurn);
 /** The note on this turn's message: a triage note, else the group and kid hints. */
 export function turnHint(m: Incoming, now = new Date()): string | undefined {
 	if (m.triage) return m.triage.hint;
-	const parts = [
-		m.isDM ? undefined : GROUP_HINT,
-		m.person?.role === 'kid' ? kidHint(m.person.name, m.person.born, now) : undefined
-	].filter(Boolean);
-	return parts.length ? parts.join('\n') : undefined;
+	return personaHint(m.person, m.isDM, now);
 }
 
 /** Should the bot answer this at all? */
@@ -416,4 +412,9 @@ export async function stopChannels(): Promise<void> {
 	await Promise.allSettled(channels.map((c) => c.stop()));
 	await queue.drain();
 	channels.length = 0;
+}
+
+/** Each running channel and whether it is connected (`/admin`). */
+export function channelStatuses(): { name: ChannelName; status: ChannelStatus }[] {
+	return channels.map((c) => ({ name: c.name, status: c.status() }));
 }

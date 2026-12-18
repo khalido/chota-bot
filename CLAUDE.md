@@ -61,7 +61,8 @@ src/
   routes/                # pages (/, /clock, /weather, /lists, /morning, /print, /admin, /login)
                          # /me/<who>: a person's phone page (docs/phone.md); /tv: the board's data and preview
                          # /api: health (deploy check), print, agent, admin, sentral, ticktick
-                         # /admin has sub-routes: /admin/sentral (per-kid timetable
+                         # /admin opens on a status overview (lib/server/admin-status.ts)
+                         # and has sub-routes: /admin/data (raw tool output), /admin/sentral (per-kid timetable
                          # cache + manual refresh), /admin/logs (live tail of
                          # data/logs/chota.log), /admin/jobs, /admin/print, /admin/agent
   lib/components/        # Svelte UI (Clock, Weather, Calendar, Bus, Lists, Chores, FunQuote, PrintMorning)
@@ -151,5 +152,5 @@ docs/                    # plan, deploy, printers, jobs, logging, agent, tools, 
 
 ## UI + tooling
 
-- **shadcn-svelte** (Nova style, neutral) over Tailwind — add primitives with `bunx shadcn-svelte@latest add <name>`, vendored into `src/lib/components/ui/`.
+- **shadcn-svelte** (Nova style, neutral) over Tailwind — add primitives with `bunx shadcn-svelte@latest add <name>`, vendored into `src/lib/components/ui/`. `components.json` points the CLI at `.svelte-kit/tsconfig.json` (SvelteKit 3's `$app/tsconfig` shortcut hides the aliases from it) and uses `#lib` paths. The CLI may rewrite `tailwind-variants` to an older major in `package.json`: put it back.
 - Use the official **Svelte MCP** server for Svelte 5 / SvelteKit work, and run `svelte-autofixer` on Svelte files you write until clean.

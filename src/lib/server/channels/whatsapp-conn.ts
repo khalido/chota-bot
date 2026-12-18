@@ -8,6 +8,7 @@
  */
 import { DisconnectReason } from '@oxidezap/baileyrs';
 import { logErr } from '#lib/server/log.ts';
+import type { ChannelStatus } from './types';
 
 /** WhatsApp rejected this client's Web build; the library has no constant for it. */
 export const CLIENT_OUTDATED = 405;
@@ -87,4 +88,12 @@ export async function markRead(
 	} catch (err) {
 		logErr('whatsapp', 'read receipt failed', err);
 	}
+}
+
+/** The connection for /admin: connected, or why not, and since when. */
+export function connStatusOf(c: Conn, since: Date): ChannelStatus {
+	const text = notConnected(c).replace(/^WhatsApp (is )?/, '');
+	if (c.kind === 'open') return { tone: 'ok', text: 'connected', since };
+	const stuck = c.kind === 'dead' || (c.kind === 'waiting' && c.reason === 'banned');
+	return { tone: stuck ? 'bad' : 'warn', text, since };
 }

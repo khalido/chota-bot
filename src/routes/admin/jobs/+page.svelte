@@ -1,144 +1,180 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import PageHeader from '#lib/components/admin/PageHeader.svelte';
+	import StatusDot from '#lib/components/admin/StatusDot.svelte';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import * as Table from '#lib/components/ui/table/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import { enhance } from '$app/forms';
-	import { SYDNEY_TZ } from '#lib/time.ts';
+	import { ago, SYDNEY_TZ } from '#lib/time.ts';
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
-	function fmtTime(iso: string | null): string {
-		if (!iso) return '—';
-		return new Date(iso).toLocaleString('en-AU', {
+	let open = $state<string | null>(null);
+	let running = $state<string | null>(null);
+
+	const failing = $derived(data.jobs.filter((j) => j.tone === 'bad' || j.tone === 'warn').length);
+
+	const fmt = (d: Date) =>
+		d.toLocaleString('en-AU', {
 			timeZone: SYDNEY_TZ,
+			weekday: 'short',
 			hour: '2-digit',
 			minute: '2-digit',
-			second: '2-digit',
-			day: '2-digit',
-			month: 'short'
+			hour12: false
 		});
-	}
-
-	function fmtAgo(iso: string | null): string {
-		if (!iso) return '';
-		const ms = Date.now() - new Date(iso).getTime();
-		const s = Math.round(ms / 1000);
-		if (s < 60) return `${s}s ago`;
-		const m = Math.round(s / 60);
-		if (m < 60) return `${m}m ago`;
-		return `${Math.round(m / 60)}h ago`;
-	}
-
-	function statusColor(s: string): string {
-		if (s === 'ok') return 'text-emerald-600 dark:text-emerald-400';
-		if (s === 'error') return 'text-red-600 dark:text-red-400';
-		return 'text-slate-400 dark:text-neutral-500';
-	}
+	const dur = (ms: number) => (ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`);
+	const runTone = { ok: 'ok', error: 'bad', skipped: 'off' } as const;
 </script>
 
-<svelte:head><title>Chota — Jobs</title></svelte:head>
+<PageHeader
+	title="Jobs"
+	meta="{data.jobs.length} jobs · {failing ? `${failing} failing` : 'none failing'}"
+>
+	{#snippet actions()}
+		<form method="POST" action="?/testAlert" use:enhance>
+			<Button variant="outline" size="sm" type="submit">
+				{form && 'sent' in form
+					? form.sent
+						? 'Test alert sent'
+						: 'Not sent, see Logs'
+					: 'Send test alert'}
+			</Button>
+		</form>
+	{/snippet}
+</PageHeader>
 
-<div class="mx-auto min-h-screen max-w-5xl space-y-6 bg-slate-100 p-6 dark:bg-neutral-950">
-	<header class="flex items-baseline justify-between">
-		<div>
-			<h1 class="text-2xl font-light tracking-tight text-slate-900 dark:text-neutral-100">Jobs</h1>
-			<p class="text-sm text-slate-500 dark:text-neutral-500">
-				{data.jobs.length} registered · in-memory history (resets on restart)
-			</p>
-		</div>
-		<a
-			href={resolve('admin')}
-			class="text-sm text-slate-500 hover:text-slate-700 dark:text-neutral-500 dark:hover:text-neutral-300"
-			>← admin</a
-		>
-	</header>
+{#if data.openAlerts.length}
+	<Card.Root class="border-red-200 dark:border-red-900">
+		<Card.Content class="space-y-1.5 text-sm">
+			{#each data.openAlerts as a (a.key)}
+				<p class="flex gap-2">
+					<span class="mt-1.5"><StatusDot tone="bad" /></span>
+					<span class="flex-1">{a.text}</span>
+					<span class="shrink-0 text-muted-foreground">{ago(a.openedAt, data.now)}</span>
+				</p>
+			{/each}
+		</Card.Content>
+	</Card.Root>
+{/if}
 
-	<section
-		class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200 dark:bg-neutral-900 dark:ring-neutral-800"
-	>
-		<header class="flex items-baseline justify-between">
-			<h3 class="text-base font-medium text-slate-800 dark:text-neutral-100">Alerts</h3>
-			<form method="POST" action="?/testAlert" use:enhance>
-				<button
-					class="text-sm text-slate-500 hover:text-slate-700 dark:text-neutral-500 dark:hover:text-neutral-300"
+<Card.Root class="py-0">
+	<Table.Root>
+		<Table.Header>
+			<Table.Row>
+				<Table.Head class="w-8"></Table.Head>
+				<Table.Head>Job</Table.Head>
+				<Table.Head>When</Table.Head>
+				<Table.Head>Last run</Table.Head>
+				<Table.Head>Last 12</Table.Head>
+				<Table.Head>Next</Table.Head>
+				<Table.Head class="w-24"></Table.Head>
+			</Table.Row>
+		</Table.Header>
+		<Table.Body>
+			{#each data.jobs as j (j.name)}
+				<Table.Row
+					class="cursor-pointer"
+					aria-expanded={open === j.name}
+					onclick={() => (open = open === j.name ? null : j.name)}
 				>
-					{form ? (form.sent ? 'Sent ✓' : 'Not sent — check the log') : 'Send test alert'}
-				</button>
-			</form>
-		</header>
-		{#if data.alerts.length === 0}
-			<p class="mt-2 text-sm text-slate-500 dark:text-neutral-500">None yet.</p>
-		{:else}
-			<ul class="mt-2 space-y-1 text-sm">
-				{#each data.alerts as a (a.key)}
-					<li class="flex gap-3">
-						<span class={a.status === 'open' ? statusColor('error') : statusColor('ok')}
-							>{a.status}</span
-						>
-						<span class="text-slate-700 dark:text-neutral-300">{a.text}</span>
-						<span class="ml-auto shrink-0 text-slate-400 dark:text-neutral-500"
-							>{fmtTime(a.openedAt)}{a.sent ? '' : ' · not sent'}</span
-						>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</section>
-
-	{#each data.jobs as j (j.name)}
-		<section
-			class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200 dark:bg-neutral-900 dark:ring-neutral-800"
-		>
-			<header class="flex items-baseline justify-between">
-				<div>
-					<h3 class="text-base font-medium text-slate-800 dark:text-neutral-100">
-						{j.name}
-						{#if j.isRunning}
-							<span
-								class="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-400"
-								>RUNNING</span
-							>
+					<Table.Cell><StatusDot tone={j.tone} /></Table.Cell>
+					<Table.Cell class="whitespace-normal">
+						<span class="font-medium">{j.name}</span>
+						{#if j.running}<span class="ml-1 text-xs text-amber-600">running</span>{/if}
+						{#if j.note && j.tone !== 'ok'}
+							<div class="max-w-md truncate text-xs text-muted-foreground" title={j.note}>
+								{j.note}
+							</div>
 						{/if}
-					</h3>
-					<p class="font-mono text-xs text-slate-500 dark:text-neutral-500">
-						{j.pattern}
-					</p>
-				</div>
-				<div class="text-right text-xs">
-					<div class="text-slate-400 dark:text-neutral-500">
-						next: <span class="text-slate-700 dark:text-neutral-300">{fmtTime(j.nextRun)}</span>
-					</div>
-					<div class="text-slate-400 dark:text-neutral-500">
-						last: {fmtAgo(j.previousRun)}
-					</div>
-				</div>
-			</header>
-
-			{#if j.recent.length > 0}
-				<table class="mt-3 w-full text-xs">
-					<thead>
-						<tr class="text-left text-slate-400 dark:text-neutral-500">
-							<th class="py-1 font-normal">when</th>
-							<th class="py-1 font-normal">status</th>
-							<th class="py-1 font-normal">duration</th>
-							<th class="py-1 font-normal">notes</th>
-						</tr>
-					</thead>
-					<tbody class="font-mono">
-						{#each j.recent as r (r.at)}
-							<tr class="border-t border-slate-100 dark:border-neutral-800">
-								<td class="py-1 text-slate-700 dark:text-neutral-300">{fmtTime(r.at)}</td>
-								<td class="py-1 {statusColor(r.status)}">{r.status}</td>
-								<td class="py-1 text-slate-500 dark:text-neutral-500">{r.durationMs}ms</td>
-								<td class="py-1 text-slate-500 dark:text-neutral-500"
-									>{r.error ?? r.summary ?? ''}</td
+					</Table.Cell>
+					<Table.Cell class="text-muted-foreground" title={j.pattern}>{j.schedule}</Table.Cell>
+					<Table.Cell class="text-muted-foreground">
+						{#if j.last}{ago(j.last.at, data.now)}{j.last.status === 'ok'
+								? ''
+								: ` · ${j.last.status}`}{:else}—{/if}
+					</Table.Cell>
+					<Table.Cell>
+						<span class="flex gap-0.5" aria-label="Last 12 runs, oldest first">
+							{#each j.runs.slice(0, 12).toReversed() as r (r.at.getTime())}
+								<StatusDot tone={runTone[r.status]} bar />
+							{/each}
+						</span>
+					</Table.Cell>
+					<Table.Cell class="text-muted-foreground tabular-nums">{j.next ?? '—'}</Table.Cell>
+					<Table.Cell class="text-right">
+						{#if j.runnable}
+							<form
+								method="POST"
+								action="?/run"
+								use:enhance={() => {
+									running = j.name;
+									return async ({ update }) => {
+										await update();
+										running = null;
+									};
+								}}
+							>
+								<input type="hidden" name="name" value={j.name} />
+								<Button
+									variant="outline"
+									size="sm"
+									type="submit"
+									disabled={running !== null || j.running}
+									onclick={(e: MouseEvent) => e.stopPropagation()}
 								>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			{:else}
-				<p class="mt-3 text-xs text-slate-400 italic dark:text-neutral-600">no runs yet</p>
-			{/if}
-		</section>
-	{/each}
-</div>
+									{running === j.name ? 'Running…' : 'Run now'}
+								</Button>
+							</form>
+						{/if}
+					</Table.Cell>
+				</Table.Row>
+				{#if open === j.name}
+					<Table.Row class="hover:bg-transparent">
+						<Table.Cell></Table.Cell>
+						<Table.Cell colspan={6} class="pb-4">
+							{#if j.runs.length}
+								<table class="w-full text-xs">
+									<tbody class="font-mono">
+										{#each j.runs as r (r.at.getTime())}
+											<tr>
+												<td class="w-28 py-0.5 text-muted-foreground">{fmt(r.at)}</td>
+												<td class="w-16 py-0.5"
+													><StatusDot tone={runTone[r.status]} /> {r.status}</td
+												>
+												<td class="w-16 py-0.5 text-muted-foreground">{dur(r.durationMs)}</td>
+												<td class="py-0.5 whitespace-normal">{r.error ?? r.summary ?? ''}</td>
+											</tr>
+										{/each}
+									</tbody>
+								</table>
+							{:else}
+								<p class="text-xs text-muted-foreground">No runs stored yet.</p>
+							{/if}
+						</Table.Cell>
+					</Table.Row>
+				{/if}
+			{/each}
+		</Table.Body>
+	</Table.Root>
+</Card.Root>
+
+{#if form && 'ran' in form}
+	<p class="text-sm text-muted-foreground">
+		{form.ran}: {form.error ? form.error : (form.status ?? 'done')}
+	</p>
+{/if}
+
+{#if data.recentAlerts.length}
+	<details class="text-sm">
+		<summary class="cursor-pointer text-muted-foreground">Earlier alerts</summary>
+		<ul class="mt-2 space-y-1">
+			{#each data.recentAlerts as a (a.key)}
+				<li class="flex gap-3 text-muted-foreground">
+					<span class="flex-1 text-foreground">{a.text}</span>
+					<span class="shrink-0">{ago(a.openedAt, data.now)}</span>
+				</li>
+			{/each}
+		</ul>
+	</details>
+{/if}

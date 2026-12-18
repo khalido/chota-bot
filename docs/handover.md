@@ -1,16 +1,19 @@
-# Handover — 2026-12-15
+# Handover — 2026-12-18
 
 Read [`CLAUDE.md`](../CLAUDE.md) first (§ Rules for every agent applies to all work here), then this.
 
 ## Where things stand
 
-- **The Pi runs the latest `main`** (deployed 15 Dec). `curl chota/api/health?format=json` shows the running commit and every job's last run.
+- **The Pi runs the latest `main`** (deployed 18 Dec). `curl chota/api/health?format=json` shows the running commit and every job's last run.
 - **Feed reader** ([`feeds.md`](feeds.md), the spec): live. 24 feeds fetched hourly, judged at :10, digests written at :20. The agent's `news` tool lists stories and opens a stored one ("tell me more about the second one"). An HN story whose article can't be read gets no digest.
 - **Hacker News** now comes from its own search API (`hn.algolia.com`). `hnrss.org`'s filtered feeds stopped answering, so HN brought in nothing from 10 to 13 Dec.
 - **TV board** (Living Room, Cast): up at 07:00 every day, closed at 08:30. If it's still showing after 15:00 it switches to the Today screen. Design: [`cast/README.md`](../cast/README.md), [`cast/docs/handover.md`](../cast/docs/handover.md).
 - **School news on the kids' sheets:** shipped 15 Dec. Rules in [`tools.md`](tools.md) § Sentral. After a week of real sheets, tune the threshold in `decisions/school-news.json`, then add one-line summaries from the text.
 - **Kid mode** (deployed 18 Dec): `kidHint` in `agent/prompts.ts`, added per turn by `channels/index.ts > turnHint`. The first kid is on the WhatsApp allowlist since 18 Dec; add `born` years to each kid in `chota.config.ts`.
 - **Calendar events from chat** (deployed 18 Dec, `ed32f7d`): `calendar_add` + `calendar-requests.ts`. A card lists the events with clashes; a parent's 👍 on it adds them; a kid's request goes to both parents' WhatsApp. After deploying, a parent must sign in again at `http://chota/login` (the Google scope widened to `calendar.events`); until then a 👍 replies that it needs the sign-in.
+- **Admin** (deployed 18 Dec): one shared bar (`routes/admin/+layout.svelte`), status rules in `lib/server/admin-status.ts`, a new Chats tab (`lib/server/admin-chats.ts`). Pages render with shadcn-svelte; `components.json` points its CLI at `.svelte-kit/tsconfig.json`. To look at `/admin` locally you need a sign-in; there's no bypass, by design.
+- **Sheets:** to-dos with no title are skipped; names the tag shows come off the front of titles (`people.ts > withoutLeadingNames`).
+- **curios** (sibling repo) has its own `docs/handover.md`: sourced puzzles, a facts dataset to replace bootprint, a Jev judging step. KO is running another agent on it.
 - **Prints, reminders, WhatsApp, Telegram:** live, nothing in progress.
 
 ## Next, in order
