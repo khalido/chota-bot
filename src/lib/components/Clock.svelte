@@ -1,5 +1,7 @@
 <script lang="ts">
-	import type { ClockQuote } from '#lib/server/tools/clock-quotes.ts';
+	import type { ClockQuote, QuoteCard } from '#lib/server/tools/clock-quotes.ts';
+	import * as Popover from '#lib/components/ui/popover/index.ts';
+	import QuoteCards from '#lib/components/QuoteCards.svelte';
 	import type { Weather } from '#lib/server/tools/weather.ts';
 	import { sydneyDateLong, sydneyDateShort, sydneyTimeShort } from '#lib/time.ts';
 
@@ -8,8 +10,11 @@
 		size?: 'card' | 'full';
 		/** Only used in size='full' — small chip in the corner. */
 		weather?: Weather | null;
+		/** Only used in size='full': the book and author, opened by tapping the attribution. */
+		cards?: { book: QuoteCard | null; author: QuoteCard | null } | null;
 	}
-	let { quote, size = 'card', weather = null }: Props = $props();
+	let { quote, size = 'card', weather = null, cards = null }: Props = $props();
+	const hasCards = $derived(!!(cards?.book || cards?.author));
 
 	let now = $state(new Date());
 
@@ -94,9 +99,22 @@
 
 			<footer
 				class="mt-8 text-right text-neutral-500"
-				style="font-size: clamp(0.875rem, 1.5vw, 1.25rem);"
+				style="font-size: clamp(1.05rem, 2vw, 1.6rem);"
 			>
-				– {quote.author}, <cite class="italic">{quote.title}</cite>
+				{#if hasCards && cards}
+					<Popover.Root>
+						<Popover.Trigger
+							class="pointer-events-auto cursor-pointer underline decoration-neutral-700 underline-offset-4 hover:text-neutral-300"
+						>
+							– {quote.author}, <cite class="italic">{quote.title}</cite>
+						</Popover.Trigger>
+						<Popover.Content class="w-96 max-w-[90vw]" align="end">
+							<QuoteCards book={cards.book} author={cards.author} />
+						</Popover.Content>
+					</Popover.Root>
+				{:else}
+					– {quote.author}, <cite class="italic">{quote.title}</cite>
+				{/if}
 			</footer>
 		{:else}
 			<div class="font-serif text-3xl text-neutral-500 italic">No quote for {time}.</div>

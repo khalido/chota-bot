@@ -49,7 +49,7 @@ The live app runs on the Pi: **`http://chota/`** on the LAN, or **`http://chota.
 - **Vercel AI SDK + AI Gateway** — ToolLoopAgent live at `src/lib/server/agent/`; chat-debuggable at `/admin/agent` and serving Telegram. Autonomous job-driving still ahead (see [`docs/agent.md`](docs/agent.md))
 - **shadcn-svelte** — UI primitives (Card, Tabs, Dialog, Sheet, Popover, Switch, Empty, Accordion, ButtonGroup, Button, Textarea, Separator) at `src/lib/components/ui/`
 - **LogTape** — structured logging at `#lib/server/log.ts` — see [`docs/logging.md`](docs/logging.md)
-- **Content** — quotes (literary-clock per-minute) + puzzles (daily) live in the [`khalido/curios`](https://github.com/khalido/curios) sibling repo (cloned next to chota-bot at `~/code/curios`). chota reads `../curios/dist/*` at runtime; `deploy.sh` does `git pull` in `../curios/` on every deploy so the box's content tracks curios's main branch. No sync script, no duplicated files.
+- **Content** — quotes (literary-clock per-minute, with book and author companions), puzzles and facts (daily) live in the [`khalido/curios`](https://github.com/khalido/curios) sibling repo (cloned next to chota-bot at `~/code/curios`). chota reads `../curios/dist/*` at runtime; `deploy.sh` does `git pull` in `../curios/` on every deploy so the box's content tracks curios's main branch. No sync script, no duplicated files.
 
 ## Where things live
 
@@ -72,7 +72,7 @@ src/
     config.ts            # loads chota.config.ts → getConfig() / findKid()
     preflight.ts         # startup presence check — required env vars + DB file
     chores.ts            # daily rotation lookup
-    tools/               # weather, bus, calendar, sentral, ticktick, tmdb, apod, bootprint,
+    tools/               # weather, bus, calendar, sentral, ticktick, tmdb, apod,
                          # schoolterms (NSW term dates), volleyball (Volleyball NSW fixtures),
                          # beach (Randwick lifeguard surf report),
                          # quotes (kind-filtered random), clock-quotes (literary HH:MM)

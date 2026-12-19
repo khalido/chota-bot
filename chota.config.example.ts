@@ -109,9 +109,6 @@ export default defineChota({
 			notes: 'Notes' // general family notes
 		}
 	},
-	// Print-output options. `factImage` adds the bootprint picture to the DID
-	// YOU KNOW section — off for now, flip to true to print it.
-	print: { factImage: false },
 	// A weekly note at the top of each kid's morning brief, one line a week in turn.
 	printNotes: [
 		{

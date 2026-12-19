@@ -15,7 +15,12 @@
 
 <svelte:head><title>Chota — Clock</title></svelte:head>
 
-<!-- Whole page is a link back to /. Touchscreen-friendly: tap anywhere to return. -->
-<a href={resolve('/')} class="block" aria-label="Back to dashboard">
-	<Clock quote={data.quote} weather={data.weather} size="full" />
-</a>
+<!-- Tap anywhere to return: the link is a full-screen layer behind the clock,
+     which lets taps through except on the attribution, which opens the book
+     and author card. A button can't sit inside a link. -->
+<div class="relative">
+	<a href={resolve('/')} class="absolute inset-0 z-0" aria-label="Back to dashboard"></a>
+	<div class="pointer-events-none relative z-10">
+		<Clock quote={data.quote} weather={data.weather} cards={data.cards} size="full" />
+	</div>
+</div>

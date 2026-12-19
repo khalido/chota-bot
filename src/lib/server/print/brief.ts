@@ -3,7 +3,7 @@
  * I/O stage of the print pipeline.
  *
  * `gatherBrief({ day })` calls every tool (weather, calendar, bus, ticktick,
- * bootprint, chores, config), degrading each failure to null/[] so one dead
+ * curios facts and puzzles, chores, config), degrading each failure to null/[] so one dead
  * tool never sinks the brief. `day: 'tomorrow'` shifts every date-keyed lookup
  * one day ahead — that's the whole difference between the morning and evening
  * prints. Downstream, `recipientToSections()` in sections.ts turns `BriefData`
@@ -24,14 +24,14 @@ import {
 	type ProjectWithTasks
 } from '#lib/server/tools/ticktick.ts';
 import { parseTaskPeople } from '#lib/server/people.ts';
-import { getBootprintFact } from '#lib/server/tools/bootprint.ts';
 import {
 	getSchoolWeek,
 	getUpcomingSchoolEvents,
 	getSchoolBreak
 } from '#lib/server/tools/schoolterms.ts';
 import { getSchoolNews, type SchoolNewsItem } from '#lib/server/school-news.ts';
-import { pickPuzzle, type Puzzle } from '#lib/server/puzzles.ts';
+import { lastPuzzle, pickPuzzle, type Puzzle } from '#lib/server/puzzles.ts';
+import { pickFact } from '#lib/server/facts.ts';
 import { getQuote, type Quote } from '#lib/server/tools/quotes.ts';
 import {
 	getWeekendVolleyball,
@@ -139,14 +139,16 @@ export interface BriefData {
 	todos: Todo[];
 	/** Null when the curios content couldn't be read: the section drops, the sheet prints. */
 	puzzle: Puzzle | null;
+	/** The last sheet's puzzle (the school day before), for its answer. */
+	lastPuzzle: Puzzle | null;
 	/** A TV / comic-strip quote for the morning brief's QUOTE section. */
 	funQuote: Quote | null;
 	/** "Shopping" list items, shown in full. Empty if the list is empty/missing. */
 	shoppingItems: string[];
 	/** Shopping items ticked off recently — the evening brief's "recently bought" recap. */
 	boughtRecently?: string[];
-	/** Daily picture + fact (bootprint.space), or null if the lookup failed. */
-	fact: { text: string; image?: string } | null;
+	/** The day's fact from curios (kids' sheets), or null if it couldn't be read. */
+	fact: { text: string } | null;
 	/** This weekday's notes from `chota.config.ts > printNotes`, one line each. Kids' morning sheets only. */
 	notes: { title: string; headline?: string; line: string }[];
 	closing: string;
@@ -259,13 +261,6 @@ export async function gatherBrief({
 		logErr('brief', 'ticktick lists lookup failed:', err);
 		return [] as ProjectWithTasks[];
 	});
-	// The evening (tomorrow) brief drops the fact section — skip the lookup.
-	const bootprint = tomorrow
-		? null
-		: await getBootprintFact().catch((err) => {
-				logErr('brief', 'bootprint lookup failed:', err);
-				return null;
-			});
 	// TickTick glues an emoji onto the list name ("🛒Shopping"), so match on the cleaned name.
 	const listIs = (name: string) => (l: ProjectWithTasks) =>
 		cleanListName(l.project.name).toLowerCase() === name;
@@ -313,12 +308,12 @@ export async function gatherBrief({
 		chores: getChores({ now: ref }),
 		todos,
 		puzzle: pickDaily('puzzle', () => pickPuzzle(ref)),
+		lastPuzzle: pickDaily('last puzzle', () => lastPuzzle(ref)),
 		funQuote: getQuote({ date: ref }),
 		shoppingItems,
 		boughtRecently,
-		fact: bootprint
-			? { text: bootprint.fact, ...(bootprint.image ? { image: bootprint.image } : {}) }
-			: null,
+		// The evening (tomorrow) brief has no fact section.
+		fact: tomorrow ? null : pickDaily('fact', () => ({ text: pickFact(ref).fact })),
 		notes: tomorrow ? [] : pickPrintNotes(config.printNotes ?? [], ref),
 		closing
 	};

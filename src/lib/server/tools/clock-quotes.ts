@@ -11,6 +11,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { sydneyHHMM } from '#lib/time.ts';
+import { readCurios } from '#lib/server/curios.ts';
 
 const PATH = resolve(process.cwd(), '../curios/dist/clock-quotes.json');
 
@@ -92,4 +93,64 @@ export function clockQuoteCoverage(): { minutes: number; total: number } {
 	const minutes = Object.keys(QUOTES).length;
 	const total = Object.values(QUOTES).reduce((n, arr) => n + arr.length, 0);
 	return { minutes, total };
+}
+
+/** A book or author card for the clock's popover (curios `books.json` / `authors.json`). */
+export interface QuoteCard {
+	name: string;
+	/** "1881–1975" for an author, the first year for a book. */
+	years?: string;
+	/** A short curios blurb, or a book's own description when there is none. */
+	blurb?: string;
+	/** A vetted one-line "did you know". */
+	tidbit?: string;
+	image?: string;
+	/** Wikipedia when curios has it, else Open Library. */
+	url?: string;
+}
+
+interface CuriosEntry {
+	name?: string;
+	years?: string;
+	first_publish_year?: number;
+	blurb?: string | null;
+	description?: string | null;
+	tidbit?: string | null;
+	photo_url?: string | null;
+	cover_url?: string | null;
+	wikipedia_url?: string | null;
+	openlibrary_url?: string | null;
+}
+
+const card = (name: string, e: CuriosEntry | undefined): QuoteCard | null => {
+	if (!e) return null;
+	const blurb = e.blurb || e.description?.split('\n')[0]?.slice(0, 400) || undefined;
+	return {
+		name: e.name ?? name,
+		...(e.years || e.first_publish_year ? { years: e.years ?? String(e.first_publish_year) } : {}),
+		...(blurb ? { blurb } : {}),
+		...(e.tidbit ? { tidbit: e.tidbit } : {}),
+		...(e.photo_url || e.cover_url ? { image: (e.photo_url || e.cover_url)! } : {}),
+		...(e.wikipedia_url || e.openlibrary_url
+			? { url: (e.wikipedia_url || e.openlibrary_url)! }
+			: {})
+	};
+};
+
+/**
+ * The book and author behind a clock quote, for the popover. Keyed verbatim by
+ * the quote's `title` and `author`; every author has an entry, about 90% of
+ * books do. Null fields are dropped, and a missing file means no popover.
+ */
+export function quoteCards(q: Pick<ClockQuote, 'title' | 'author'>): {
+	book: QuoteCard | null;
+	author: QuoteCard | null;
+} {
+	try {
+		const books = readCurios<Record<string, CuriosEntry>>('books.json');
+		const authors = readCurios<Record<string, CuriosEntry>>('authors.json');
+		return { book: card(q.title, books[q.title]), author: card(q.author, authors[q.author]) };
+	} catch {
+		return { book: null, author: null };
+	}
 }

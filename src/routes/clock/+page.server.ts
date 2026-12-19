@@ -1,4 +1,4 @@
-import { quoteForTime } from '#lib/server/tools/clock-quotes.ts';
+import { quoteCards, quoteForTime } from '#lib/server/tools/clock-quotes.ts';
 import { getWeather } from '#lib/server/tools/weather.ts';
 import { logErr } from '#lib/server/log.ts';
 import type { PageServerLoad } from './$types';
@@ -9,5 +9,7 @@ export const load: PageServerLoad = async () => {
 		logErr('clock', 'weather lookup failed:', err);
 		return null;
 	});
-	return { quote: quoteForTime(now), weather };
+	const quote = quoteForTime(now);
+	// Only this quote's book and author go to the page, not the 2 MB of companions.
+	return { quote, cards: quote ? quoteCards(quote) : null, weather };
 };

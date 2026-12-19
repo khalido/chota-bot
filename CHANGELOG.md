@@ -11,6 +11,9 @@ Categories: `Added` `Changed` `Fixed` `Security` `Removed` `Deprecated`.
 
 ### Added
 
+- **Did you know, from curios:** the kids' sheets print one sourced fact a day from `curios/dist/facts.json` (152 facts on 10 topics, AI included), in order, so none repeats until all have printed. bootprint.space and its picture option are gone.
+- **Puzzles fit the receipt, with yesterday's answer:** only puzzles up to 320 characters print, one a day in turn, and under it "Last puzzle:" gives the first sentence of the previous school day's answer. Each day's puzzle is remembered (`data/puzzle-days.json`), so a curios update can't make the answer match a different question.
+- **Clock popovers:** tap the author and title on `/clock` for a card on the book and the author: blurb, years, cover or photo, a "did you know" when curios has one, and a link. Tap anywhere else to go back, as before. The attribution is a little bigger.
 - **Tag what you save:** "save this, tag it aside", or reply to chota's "Saved #12…" message with "tag it aside", and the tag is added to that item; "untag" removes one. Your own tags sit next to the family ones Jev picks, and search finds both.
 - **Replies have context:** when you reply to an earlier message on WhatsApp or Telegram, chota sees what you replied to. In a one-to-one chat, chota's "Saved…" reply now quotes your link.
 - **chota remembers each person:** in a one-to-one chat it keeps notes about you in your own folder (interests, projects, what it explained) and uses them later. Parents can read every folder on `/admin/chats`. The tool has the shape of Anthropic's memory tool and can't reach outside that person's folder.

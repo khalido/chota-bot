@@ -14,6 +14,7 @@
 import type { BriefData } from './brief';
 import type { SchedulePeriod } from '#lib/server/tools/sentral.ts';
 import { getConfig } from '#lib/server/config.ts';
+import { shortAnswer } from '#lib/server/puzzles.ts';
 import { parseEventPeople, withoutLeadingNames } from '#lib/server/people.ts';
 import { beachSummary } from '#lib/server/tools/beach.ts';
 import { sydneyDayOfWeek, sydneyNoon, sydneyTimeRange } from '#lib/time.ts';
@@ -69,8 +70,8 @@ type BodyByKind =
 			/** The school-run bus line, appended at the end ("501 at 7:42am, …"). */
 			busLine?: string;
 	  }
-	| { kind: 'puzzle'; q: string }
-	| { kind: 'fact'; text: string; image?: string }
+	| { kind: 'puzzle'; q: string; lastAnswer?: string }
+	| { kind: 'fact'; text: string }
 	| {
 			/** A TV / comic-strip quote — body lines plus a separate attribution
 			    so a renderer can set it inline and styled, not as a stray line. */
@@ -372,7 +373,15 @@ function shortItem(s: string): string {
 
 function puzzleSection(d: BriefData): PrintSectionBody | null {
 	if (!d.puzzle) return null;
-	return { title: 'PUZZLE', kind: 'puzzle', q: d.puzzle.question };
+	return {
+		title: 'PUZZLE',
+		kind: 'puzzle',
+		q: d.puzzle.question,
+		// The previous sheet's puzzle, answered. Skipped if it's the same puzzle (a short pool).
+		...(d.lastPuzzle && d.lastPuzzle.question !== d.puzzle.question
+			? { lastAnswer: shortAnswer(d.lastPuzzle.answer) }
+			: {})
+	};
 }
 
 /** A TV / comic-strip quote — a light note on the morning brief's fun tail. */
@@ -383,20 +392,10 @@ function funQuoteSection(d: BriefData): PrintSectionBody | null {
 	return { title: 'QUOTE', kind: 'quote', lines: quote.split('\n'), attribution };
 }
 
-/**
- * A daily picture + fact (bootprint.space). Skipped when the lookup fails. The
- * picture rides along only when `print.factImage` is on — off by default, so
- * the brief stays text-only until the image is deliberately enabled.
- */
+/** The day's sourced fact from curios (kids' sheets). Skipped if it couldn't be read. */
 function factSection(d: BriefData): PrintSectionBody | null {
 	if (!d.fact) return null;
-	const withImage = getConfig().print?.factImage ?? false;
-	return {
-		title: 'DID YOU KNOW',
-		kind: 'fact',
-		text: d.fact.text,
-		...(withImage && d.fact.image ? { image: d.fact.image } : {})
-	};
+	return { title: 'DID YOU KNOW', kind: 'fact', text: d.fact.text };
 }
 
 /** The day's notes from config (a weekly "call your cousin"), kids only, at the top of the sheet. */
@@ -544,6 +543,7 @@ export function sectionsToText(
 				break;
 			case 'puzzle':
 				lines.push(s.q);
+				if (s.lastAnswer) lines.push(`Last puzzle: ${s.lastAnswer}`);
 				break;
 			case 'fact':
 				lines.push(s.text);

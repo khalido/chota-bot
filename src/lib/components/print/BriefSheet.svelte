@@ -273,12 +273,14 @@
 					     1px dashed reads as a "tear here" cue without competing with
 					     the puzzle text itself. -->
 					<div class="border border-dashed border-black p-3 leading-relaxed">{s.q}</div>
+					{#if s.lastAnswer}
+						<p class="mt-2 text-[0.85em] leading-snug">
+							<span class="font-semibold">Last puzzle:</span>
+							{s.lastAnswer}
+						</p>
+					{/if}
 				{:else if s.kind === 'fact'}
 					<p class="leading-relaxed">{s.text}</p>
-					{#if s.image}
-						<!-- Only present when `print.factImage` is enabled (sections.ts). -->
-						<img src={s.image} alt="" class="mt-3 w-full" />
-					{/if}
 				{:else if s.kind === 'quote'}
 					<!-- The attribution rides the same line as the quote, wrapping only
 					     if it doesn't fit. Italic-but-black for thermal-print legibility —

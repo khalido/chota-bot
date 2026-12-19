@@ -91,6 +91,13 @@ const DATA: BriefData = {
 		rating: 'family',
 		source: 'test-fixture'
 	},
+	lastPuzzle: {
+		question: 'What has keys but cannot open a single lock?',
+		answer: 'A piano. Its keys play notes; none of them opens anything.',
+		category: 'riddle',
+		rating: 'kids',
+		source: 'test-fixture'
+	},
 	funQuote: { kind: 'tv', quote: 'Ah, duck cake!', speaker: 'Bandit', title: 'Bluey' },
 	shoppingItems: ['Choc', 'Hot Choc Powder (Cadbury)', 'Coriander', 'Salt for the salt grinder'],
 	fact: {
@@ -192,6 +199,7 @@ describe('print pipeline', () => {
 
 			07 PUZZLE
 			A 3x3x3 cube is painted red, then cut into 27 small cubes. How many have NO red face?
+			Last puzzle: A piano.
 
 			08 QUOTE
 			Ah, duck cake!
@@ -249,6 +257,7 @@ describe('print pipeline', () => {
 
 			07 PUZZLE
 			A 3x3x3 cube is painted red, then cut into 27 small cubes. How many have NO red face?
+			Last puzzle: A piano.
 
 			08 QUOTE
 			Ah, duck cake!
@@ -301,6 +310,7 @@ describe('print pipeline', () => {
 
 			06 PUZZLE
 			A 3x3x3 cube is painted red, then cut into 27 small cubes. How many have NO red face?
+			Last puzzle: A piano.
 
 			07 QUOTE
 			Ah, duck cake!
@@ -348,6 +358,7 @@ describe('print pipeline', () => {
 
 			05 PUZZLE
 			A 3x3x3 cube is painted red, then cut into 27 small cubes. How many have NO red face?
+			Last puzzle: A piano.
 
 			06 QUOTE
 			Ah, duck cake!

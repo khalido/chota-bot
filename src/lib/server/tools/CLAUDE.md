@@ -1,7 +1,7 @@
 # tools/
 
 One file per external data source — `weather`, `bus`, `calendar`, `sentral`,
-`ticktick`, `tmdb`, `apod`, `bootprint`, `schoolterms`, `volleyball`, `beach`, `music` (the Soloist house speaker through `@khalido/home`'s spotify connector, booted from `hooks.server.ts`; it leaves alone music that is playing on another device; docs/spotify.md), `spotify-web` (our own small client for Spotify's Web API on the app's keys: catalogue search and podcast episodes; finds the URI Soloist plays), `content` (saved links/photos/voice/documents/notes: Exa, unpdf, a vision model, Jev tags, DM saves private), `x` (X posts by link and search, official XDK, paid per read),
+`ticktick`, `tmdb`, `apod`, `schoolterms`, `volleyball`, `beach`, `music` (the Soloist house speaker through `@khalido/home`'s spotify connector, booted from `hooks.server.ts`; it leaves alone music that is playing on another device; docs/spotify.md), `spotify-web` (our own small client for Spotify's Web API on the app's keys: catalogue search and podcast episodes; finds the URI Soloist plays), `content` (saved links/photos/voice/documents/notes: Exa, unpdf, a vision model, Jev tags, DM saves private), `x` (X posts by link and search, official XDK, paid per read),
 and `books/` — a folder, since a book lookup combines several sources (Google
 Books, Open Library, the City of Sydney Library catalogue, Exa) behind one
 `lookupBook()` in `books/index.ts`. Each owns its fetch, its typed return
