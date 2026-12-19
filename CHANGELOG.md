@@ -11,6 +11,8 @@ Categories: `Added` `Changed` `Fixed` `Security` `Removed` `Deprecated`.
 
 ### Added
 
+- **Tag what you save:** "save this, tag it aside", or reply to chota's "Saved #12…" message with "tag it aside", and the tag is added to that item; "untag" removes one. Your own tags sit next to the family ones Jev picks, and search finds both.
+- **Replies have context:** when you reply to an earlier message on WhatsApp or Telegram, chota sees what you replied to. In a one-to-one chat, chota's "Saved…" reply now quotes your link.
 - **chota remembers each person:** in a one-to-one chat it keeps notes about you in your own folder (interests, projects, what it explained) and uses them later. Parents can read every folder on `/admin/chats`. The tool has the shape of Anthropic's memory tool and can't reach outside that person's folder.
 - **Learning log:** the tutor keeps one line per topic (how far you got, even if you wandered off) and picks up from it next time. It searches once at the start of a lesson for how the topic is taught, or asks for a photo of the homework sheet.
 - **Tutor:** say "teach me", "quiz me" or "help me learn" and chota tutors by asking questions, one per message, with a short progress map, and picks up where you left off days later. Our WhatsApp version of [Jane Street's Socratic tutor](https://github.com/janestreet/agent_skills/blob/master/socratic-tutor/SKILL.md). It's the first of chota's skills: instruction sets switched on for one chat (`agent/skills/`).
@@ -36,6 +38,7 @@ Categories: `Added` `Changed` `Fixed` `Security` `Removed` `Deprecated`.
 
 ### Fixed
 
+- **Gemini models could not run chota's agent:** the memory tool's `view_range` used a tuple schema that Gemini rejects, failing every chat. It's a plain array now, and a test stops any agent tool using `z.tuple`.
 - **An empty TickTick to-do printed as a row of bells and nothing else.** The sheets now skip to-dos with no title.
 - **Names printed twice on the sheets.** "Kid1 swim (KID1)" now reads "Swim (KID1)": a name the tag already shows comes off the front of an event or to-do.
 - **Telegram allowlist (live 10 Nov):** only the exact `/start` command is answered for a chat that isn't on the list; everything else from that chat is dropped.

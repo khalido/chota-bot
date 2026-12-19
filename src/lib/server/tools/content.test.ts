@@ -15,7 +15,7 @@ vi.mock('#lib/server/log.ts', () => import('#lib/server/log.mock.ts'));
 const readPage = vi.fn();
 vi.mock('#lib/server/exa.ts', () => ({ readPage }));
 
-const { saveContent, searchContent, scopeFor } = await import('./content');
+const { saveContent, searchContent, scopeFor, retagContent, normTag } = await import('./content');
 const { savedTool } = await import('#lib/server/agent/tools/content.ts');
 
 const row = (sender: string, scope: 'private' | 'family', title: string) => ({
@@ -149,5 +149,40 @@ describe('saving web links', () => {
 		expect(
 			sqlite.prepare("select count(*) n from content where url like '%walled%'").get()
 		).toEqual({ n: 0 });
+	});
+});
+
+describe('tags they name', () => {
+	const asker = { sender: 'Parent1', isDM: true, channel: 't', threadId: 't', messageId: 'm' };
+
+	it('adds them to a link saved before, normalised and without repeats', async () => {
+		await db.insert(schema.content).values({
+			...row('Parent1', 'private', 'Blog-worthy post'),
+			url: 'https://example.com/a',
+			tags: 'to-read'
+		});
+		const saved = await saveContent(
+			{ url: 'https://example.com/a', tags: ['Aside', 'to read'] },
+			asker
+		);
+		expect(saved.tags).toBe('to-read,aside');
+		expect(normTag('Side Project!')).toBe('side-project');
+	});
+
+	it('adds and removes tags later by number, only on items the asker can see', async () => {
+		const [mine] = await db
+			.insert(schema.content)
+			.values(row('Parent1', 'private', 'Mine'))
+			.returning();
+		const [theirs] = await db
+			.insert(schema.content)
+			.values(row('Parent2', 'private', 'Theirs'))
+			.returning();
+		expect((await retagContent(mine.id, ['aside'], ['health'], asker)).tags).toBe('aside');
+		await expect(retagContent(theirs.id, ['aside'], [], asker)).rejects.toThrow(/No saved item/);
+		await expect(retagContent(mine.id, ['x'], [], { ...asker, quiet: true })).rejects.toThrow();
+		expect((await searchContent('mine', asker, { tag: 'aside' })).map((r) => r.title)).toEqual([
+			'Mine'
+		]);
 	});
 });

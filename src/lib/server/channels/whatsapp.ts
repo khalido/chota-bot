@@ -326,12 +326,14 @@ export function whatsappChannel(): Channel | null {
 			if (!m.triage) await react(THINKING);
 			try {
 				let wrote: string | undefined;
+				let saved = false;
 				for await (const part of result.fullStream) {
 					// ai v7 streams a provider failure as a part; throw it so the
 					// router sees the real error.
 					if (part.type === 'error') throw part.error;
 					if (part.type !== 'tool-input-start') continue;
 					if (WRITE_TOOLS.has(part.toolName)) wrote = part.toolName;
+					if (part.toolName === 'save') saved = true;
 					if (!m.triage || WRITE_TOOLS.has(part.toolName)) await react(toolEmoji(part.toolName));
 				}
 				// A triaged message gets no message — the write's emoji stays as the
@@ -345,7 +347,9 @@ export function whatsappChannel(): Channel | null {
 					await react('');
 					return;
 				}
-				const quoted = m.isDM ? undefined : raws.get(rawKey(m));
+				// Groups always quote; a DM quotes when it saved something, so the
+				// "Saved …" reply sits under the link and can be replied to.
+				const quoted = !m.isDM || saved ? raws.get(rawKey(m)) : undefined;
 				await requireSock().sendMessage(
 					jidOf(m.threadId),
 					{ text: toWhatsApp(text) },

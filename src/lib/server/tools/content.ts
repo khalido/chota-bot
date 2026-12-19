@@ -197,7 +197,20 @@ export interface SaveInput {
 	attachment?: boolean;
 	/** A note to keep on its own, or a note about the url/file. */
 	note?: string;
+	/** Tags the person named ("tag it aside"), kept alongside Jev's. */
+	tags?: string[];
 }
+
+/** `Side Project!` → `side-project`; empty when nothing usable is left. */
+export const normTag = (t: string) =>
+	t
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-|-$/g, '')
+		.slice(0, 30);
+
+/** Tags as stored: normalised, no repeats, in order. */
+const joinTags = (tags: string[]) => [...new Set(tags.map(normTag).filter(Boolean))].join(',');
 
 /** Save one item for `asker`. Returns the existing row if the same link was saved before. */
 export async function saveContent(input: SaveInput, asker: Asker | undefined): Promise<ContentRow> {
@@ -224,7 +237,8 @@ export async function saveContent(input: SaveInput, asker: Asker | undefined): P
 			.from(content)
 			.where(and(eq(content.url, url), eq(content.sender, asker.sender), eq(content.scope, scope)))
 			.limit(1);
-		if (dupe) return dupe;
+		// Sent again with tags ("save this, tag it aside"): add them to the one we have.
+		if (dupe) return input.tags?.length ? retag(dupe, input.tags, []) : dupe;
 		const onX = xId !== undefined;
 		const page = onX ? await fetchXPost(url) : await fetchPage(url);
 		const d = await describe(onX ? 'post on X' : 'web page', base.note ?? undefined, {
@@ -282,10 +296,39 @@ export async function saveContent(input: SaveInput, asker: Asker | undefined): P
 	const tags = await tagsFor({ title: item.title, summary: item.summary, text }, asker);
 	const [row] = await db
 		.insert(content)
-		.values({ ...base, ...item, text, tags: tags.join(',') })
+		.values({ ...base, ...item, text, tags: joinTags([...(input.tags ?? []), ...tags]) })
 		.returning();
 	log(SCOPE, `saved ${row.kind} #${row.id} (${row.scope}) tags=${row.tags || '-'}`);
 	return row;
+}
+
+async function retag(row: ContentRow, add: string[], remove: string[]): Promise<ContentRow> {
+	const drop = new Set(remove.map(normTag));
+	const tags = joinTags([...row.tags.split(','), ...add].filter((t) => !drop.has(normTag(t))));
+	const [next] = await db.update(content).set({ tags }).where(eq(content.id, row.id)).returning();
+	log(SCOPE, `retagged #${row.id} tags=${tags || '-'}`);
+	return next;
+}
+
+/**
+ * Add or remove tags on a saved item the asker can see, by the same rule as
+ * search: their own private items, or family items.
+ */
+export async function retagContent(
+	id: number,
+	add: string[],
+	remove: string[],
+	asker: Asker | undefined
+): Promise<ContentRow> {
+	if (!asker?.sender) throw new Error("Can't tell who's asking.");
+	if (asker.quiet) throw new Error('Change tags only when someone asks.');
+	const [row] = await db
+		.select()
+		.from(content)
+		.where(and(eq(content.id, id), visibleTo(asker)))
+		.limit(1);
+	if (!row) throw new Error(`No saved item #${id} that you can see.`);
+	return retag(row, add, remove);
 }
 
 /** `%` and `_` in what someone typed are literal, not wildcards. */
@@ -319,7 +362,7 @@ export async function searchContent(
 	if (opts.kind) filters.push(eq(content.kind, opts.kind));
 	// A whole tag, not part of one ("read" must not match "to-read").
 	if (opts.tag) {
-		const p = `%,${escapeLike(opts.tag.trim().toLowerCase())},%`;
+		const p = `%,${escapeLike(normTag(opts.tag))},%`;
 		filters.push(sql`(',' || ${content.tags} || ',') LIKE ${p} ESCAPE '\\'`);
 	}
 	return db

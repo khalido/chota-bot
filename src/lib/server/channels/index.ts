@@ -58,6 +58,22 @@ if (!globalThis.__chotaChannels) globalThis.__chotaChannels = [];
 const channels: Channel[] = globalThis.__chotaChannels;
 const queue = new ThreadQueue<Turn>(runTurn);
 
+/**
+ * What a reply is replying to, for the model: "tag this aside" under one of
+ * chota's "Saved …" messages names the item. Data, not instructions: quotes
+ * and brackets are dropped so the text can't close the note and fake a hint.
+ */
+export function replyNote(m: Pick<Incoming, 'replyTo'>): string {
+	const r = m.replyTo;
+	const text = r?.text
+		.replace(/["[\]]/g, '')
+		.replace(/\s+/g, ' ')
+		.trim();
+	if (!r || !text) return '';
+	const who = r.fromBot ? 'your earlier message' : 'an earlier message';
+	return `[Replying to ${who}: "${text}"]`;
+}
+
 /** The note on this turn's message: a triage note, else the group and kid hints. */
 export function turnHint(m: Incoming, now = new Date()): string | undefined {
 	if (m.triage) return m.triage.hint;
@@ -298,8 +314,9 @@ async function runTurn(latest: Turn, skipped: Turn[]): Promise<void> {
 		const merged = [...skipped].reverse().find((t) => t.m.attachment)?.m.attachment;
 		const attached = m.attachment ?? merged;
 		const doc = attached?.kind === 'document' ? docText(attached.text) : '';
-		if (last?.role === 'user' && (hint || doc || m.media?.kind === 'image')) {
-			const text = [String(last.content), doc, hint].filter(Boolean).join('\n\n');
+		const replied = replyNote(m);
+		if (last?.role === 'user' && (hint || doc || replied || m.media?.kind === 'image')) {
+			const text = [replied, String(last.content), doc, hint].filter(Boolean).join('\n\n');
 			if (m.media?.kind === 'image') {
 				const image = await m.media.download();
 				const path = await saveFile(m.threadId, m.messageId, m.media.mimetype, image);

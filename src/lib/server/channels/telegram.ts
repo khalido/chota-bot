@@ -172,6 +172,18 @@ export function telegramChannel(): Channel | null {
 					senderName: ctx.from?.first_name ?? 'Someone',
 					text,
 					isDM: ctx.chat.type === 'private',
+					...(ctx.message.reply_to_message
+						? {
+								replyTo: {
+									text: (
+										ctx.message.reply_to_message.text ??
+										ctx.message.reply_to_message.caption ??
+										''
+									).slice(0, 400),
+									fromBot: !!ctx.message.reply_to_message.from?.is_bot
+								}
+							}
+						: {}),
 					isMention: true, // privacy mode: groups only deliver what's addressed to us
 					catchUp: false, // drop_pending_updates: nothing old arrives
 					sentAt: new Date(ctx.message.date * 1000)

@@ -92,6 +92,19 @@ describe('toIncoming', () => {
 		expect(toIncoming(inGroup('dinner at 7'), 'notify', bot, family)?.isMention).toBe(false);
 	});
 
+	it('carries the text of the message it replies to', () => {
+		const reply = inGroup('tag it aside', {
+			participant: `${bot.lid}@lid`,
+			stanzaId: 'X',
+			quotedMessage: { conversation: 'Saved privately: #12 Context engineering' }
+		});
+		expect(toIncoming(reply, 'notify', bot, family)?.replyTo).toEqual({
+			text: 'Saved privately: #12 Context engineering',
+			fromBot: true
+		});
+		expect(toIncoming(inGroup('dinner at 7'), 'notify', bot, family)?.replyTo).toBeUndefined();
+	});
+
 	it('marks late delivery as catch-up', () => {
 		expect(toIncoming(dm(), 'append', bot, family)?.catchUp).toBe(true);
 	});

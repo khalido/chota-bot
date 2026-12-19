@@ -24,6 +24,8 @@ export interface Incoming {
 	/** Text or caption, with mentions of the bot rewritten to `@chota`. */
 	text: string;
 	isDM: boolean;
+	/** The message this one replies to (its text, trimmed), when it's a reply: so "tag this" knows what "this" is. */
+	replyTo?: { text: string; fromBot: boolean };
 	/** @chota, or a reply to one of the bot's messages. */
 	isMention: boolean;
 	/** Delivered late, after a reconnect (WhatsApp `append`). */

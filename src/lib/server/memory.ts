@@ -110,7 +110,8 @@ function checkWrite(dir: string, rel: string, text: string, replacing = 0) {
 export interface MemoryCommand {
 	command: 'view' | 'create' | 'str_replace' | 'insert' | 'delete' | 'rename' | 'search';
 	path?: string;
-	view_range?: [number, number];
+	/** `[from, to]`; to = -1 for the end. */
+	view_range?: number[];
 	file_text?: string;
 	old_str?: string;
 	new_str?: string;

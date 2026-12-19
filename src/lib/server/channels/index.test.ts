@@ -12,7 +12,7 @@ vi.mock('#lib/server/agent/prompts.ts', () => ({
 }));
 vi.mock('#lib/server/log.ts', () => import('#lib/server/log.mock.ts'));
 
-const { followsBot, shouldAnswer, turnHint } = await import('./index');
+const { followsBot, shouldAnswer, turnHint, replyNote } = await import('./index');
 
 const now = new Date('2026-10-16T09:00:00+11:00').getTime();
 const msg = (over: Partial<Incoming> = {}): Incoming => ({
@@ -68,5 +68,15 @@ describe('turnHint', () => {
 
 	it('uses the triage note alone on a quiet turn', () => {
 		expect(turnHint(msg({ person: kid, triage: { hint: '[quiet]' } }))).toBe('[quiet]');
+	});
+});
+
+describe('replyNote', () => {
+	it('tells the model what a reply is replying to, on one line', () => {
+		expect(
+			replyNote({ replyTo: { text: 'Saved privately: #12 Context\nengineering', fromBot: true } })
+		).toBe('[Replying to your earlier message: "Saved privately: #12 Context engineering"]');
+		expect(replyNote({})).toBe('');
+		expect(replyNote({ replyTo: { text: '  ', fromBot: false } })).toBe('');
 	});
 });

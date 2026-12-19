@@ -76,6 +76,8 @@ interface ContextInfo {
 	mentionedJid?: string[] | null;
 	participant?: string | null;
 	stanzaId?: string | null;
+	/** The replied-to message itself. */
+	quotedMessage?: Record<string, unknown> | null;
 }
 
 /** A document sent with a caption arrives wrapped one level deeper. */
@@ -84,6 +86,9 @@ function unwrapDocument(message: Record<string, unknown>): Record<string, unknow
 		{ message?: Record<string, unknown> } | undefined;
 	return wrapped?.message ?? message;
 }
+
+/** How much of a replied-to message reaches the agent. */
+const REPLY_CHARS = 400;
 
 function textAndContext(raw: Record<string, unknown>): { text: string; ctx?: ContextInfo } {
 	const message = unwrapDocument(raw);
@@ -161,6 +166,14 @@ export function toIncoming(
 		senderName: m.pushName ?? person.name,
 		text: clean,
 		isDM: !isGroup,
+		...(ctx?.quotedMessage
+			? {
+					replyTo: {
+						text: textAndContext(ctx.quotedMessage).text.slice(0, REPLY_CHARS),
+						fromBot: repliedToBot
+					}
+				}
+			: {}),
 		isMention: mentioned || repliedToBot,
 		catchUp: type === 'append',
 		sentAt: new Date(seconds * 1000)

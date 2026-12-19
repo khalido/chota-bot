@@ -13,7 +13,13 @@ export const memoryTool = tool({
 	inputSchema: z.object({
 		command: z.enum(['view', 'create', 'str_replace', 'insert', 'delete', 'rename', 'search']),
 		path: z.string().optional().describe('Starts with /memories.'),
-		view_range: z.tuple([z.number().int(), z.number().int()]).optional(),
+		view_range: z
+			.array(z.number().int())
+			.length(2)
+			.optional()
+			.describe(
+				'[from, to] lines; to = -1 for the end. A plain array: Gemini rejects tuple schemas.'
+			),
 		file_text: z.string().optional(),
 		old_str: z.string().optional(),
 		new_str: z.string().optional(),
