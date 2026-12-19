@@ -134,6 +134,10 @@ export interface ChotaConfig {
 	 *  in or not — is turned away by the hooks.server.ts guard. Empty/omitted
 	 *  means NOBODY gets in (fail closed); preflight warns at boot. */
 	adminEmails?: string[];
+	/** The content API (`GET /api/content`, docs/jaldi.md): whose private saves it
+	 *  serves (a family name), and the blog's tags the save step suggests from.
+	 *  Off without it; the token is `CHOTA_TOKEN` in .env. */
+	contentApi?: { person: string; tags?: string[] };
 	kids: Kid[];
 	/** Everyone whose name might appear in calendar events. Used to tag
 	 *  events with people chips on the dashboard + print. */

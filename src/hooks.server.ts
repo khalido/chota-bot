@@ -9,6 +9,7 @@ import { bootJobs, stopJobs } from '#lib/server/scheduler.ts';
 import { bootChannels, stopChannels } from '#lib/server/channels/index.ts';
 import { configureLogging, shutdownLogging } from '#lib/server/log.ts';
 import { runPreflight } from '#lib/server/preflight.ts';
+import { refuse } from '#lib/server/content-api.ts';
 import { bootMusic, stopMusic } from '#lib/server/tools/music.ts';
 import { bootHome, stopHome } from '#lib/server/home.ts';
 
@@ -78,8 +79,12 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
  *     localhost with no session
  *   - /api/print — the on-screen print button on /print; worst case is paper
  *   - /api/health — monitoring; /api/auth/* — better-auth's own sign-in flow
+ *
+ * /api/content/* takes a bearer token (`CHOTA_TOKEN`) instead of a session,
+ * checked here for the whole subtree and again in each handler.
  */
 const PUBLIC_API_PREFIXES = ['/api/auth', '/api/health', '/api/print'];
+const TOKEN_API = '/api/content';
 
 const handleGuard: Handle = async ({ event, resolve }) => {
 	const path = event.url.pathname;
@@ -87,6 +92,8 @@ const handleGuard: Handle = async ({ event, resolve }) => {
 	const isAdmin = path === '/admin' || path.startsWith('/admin/');
 	const isPublic = PUBLIC_API_PREFIXES.some((p) => path === p || path.startsWith(p + '/'));
 	if (!(isAdmin || (isApi && !isPublic))) return resolve(event);
+	if (path === TOKEN_API || path.startsWith(TOKEN_API + '/'))
+		return refuse(event.request) ?? resolve(event);
 
 	const email = event.locals.user?.email;
 	if (isAdminEmail(email)) return resolve(event);

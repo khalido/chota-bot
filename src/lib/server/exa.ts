@@ -30,7 +30,12 @@ const TIMEOUT_MS = 30_000;
 export async function readPage(
 	url: string,
 	maxChars: number
-): Promise<{ title: string | null; text: string }> {
+): Promise<{
+	title: string | null;
+	text: string;
+	author: string | null;
+	publishedDate: string | null;
+}> {
 	const r = await exa().getContents([url], {
 		text: { maxCharacters: maxChars },
 		timeout: TIMEOUT_MS
@@ -42,5 +47,10 @@ export async function readPage(
 	if (!text && (code >= 500 || code === 429))
 		throw new Error(`${url} is not answering: ${failed?.tag ?? code}`);
 	const walled = text.length < WALL_MAX_CHARS && WALL.test(text);
-	return { title: page?.title ?? null, text: walled ? '' : text };
+	return {
+		title: page?.title ?? null,
+		text: walled ? '' : text,
+		author: page?.author?.trim() || null,
+		publishedDate: page?.publishedDate || null
+	};
 }

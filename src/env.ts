@@ -24,6 +24,9 @@ export const variables = defineEnvVars({
 
 	// AI and chat
 	AI_GATEWAY_API_KEY: optional,
+
+	// The content API's bearer token (docs/jaldi.md)
+	CHOTA_TOKEN: optional,
 	TELEGRAM_BOT_TOKEN: optional,
 	WHATSAPP_ENABLED: optional,
 

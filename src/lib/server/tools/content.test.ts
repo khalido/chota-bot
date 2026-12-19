@@ -2,20 +2,18 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import * as schema from '#lib/server/db/schema.ts';
+import { CONTENT_TABLE } from './content.fixture';
 
 const sqlite = new Database(':memory:');
-sqlite.exec(`CREATE TABLE content (
-	id integer PRIMARY KEY AUTOINCREMENT NOT NULL, sender text NOT NULL, scope text NOT NULL,
-	kind text NOT NULL, channel text NOT NULL, thread_id text NOT NULL, message_id text NOT NULL,
-	url text, file text, file_name text, mimetype text, title text NOT NULL, summary text NOT NULL,
-	text text NOT NULL, tags text NOT NULL, note text, model text, created_at integer NOT NULL)`);
+sqlite.exec(CONTENT_TABLE);
 const db = drizzle(sqlite, { schema });
 vi.mock('#lib/server/db/index.ts', () => ({ db }));
 vi.mock('#lib/server/log.ts', () => import('#lib/server/log.mock.ts'));
 const readPage = vi.fn();
 vi.mock('#lib/server/exa.ts', () => ({ readPage }));
 
-const { saveContent, searchContent, scopeFor, retagContent, normTag } = await import('./content');
+const { saveContent, searchContent, scopeFor, retagContent, normTag, linkMeta } =
+	await import('./content');
 const { savedTool } = await import('#lib/server/agent/tools/content.ts');
 
 const row = (sender: string, scope: 'private' | 'family', title: string) => ({
@@ -184,5 +182,43 @@ describe('tags they name', () => {
 		expect((await searchContent('mine', asker, { tag: 'aside' })).map((r) => r.title)).toEqual([
 			'Mine'
 		]);
+	});
+});
+
+describe('link metadata', () => {
+	const page = { title: 'T', text: 'Sleep matters. Kids  need ten hours\na night.' };
+	const m = {
+		sourceKind: 'article' as const,
+		author: 'Model Author',
+		siteName: '',
+		publishedAt: '2026-01-02',
+		quote: 'Kids need ten hours a night.',
+		suggestedTags: ['Science', 'kids', 'cooking']
+	};
+
+	it("keeps a quote found in the text, the blog's tags only, and the host as the site", () => {
+		expect(linkMeta('https://www.example.com/a', page, m, ['science', 'kids'])).toEqual({
+			author: 'Model Author',
+			siteName: 'example.com',
+			publishedAt: '2026-01-02',
+			sourceKind: 'article',
+			quote: 'Kids need ten hours a night.',
+			suggestedTags: 'science,kids'
+		});
+	});
+
+	it("prefers the source's own byline and date, and drops a quote that isn't in the text", () => {
+		const meta = linkMeta(
+			'https://example.com/a',
+			{ ...page, author: 'Exa Author', publishedAt: '2025-12-31T00:00:00.000Z' },
+			{ ...m, quote: 'Made up.' },
+			[]
+		);
+		expect(meta).toMatchObject({
+			author: 'Exa Author',
+			publishedAt: '2025-12-31',
+			quote: null,
+			suggestedTags: ''
+		});
 	});
 });

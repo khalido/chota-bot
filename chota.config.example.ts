@@ -14,6 +14,9 @@ export default defineChota({
 	// Google-account emails allowed into /admin + the gated APIs (agent chat,
 	// log tail, sentral cache). Empty list = nobody gets in (fail closed).
 	adminEmails: ['parent1@example.com'],
+	// The content API (docs/jaldi.md): whose private saves it serves, and the
+	// blog's tags the save step suggests from. Token: CHOTA_TOKEN in .env.
+	contentApi: { person: 'Parent1', tags: ['ai', 'books', 'science', 'kids'] },
 	// People the bot recognises in calendar event titles. `aliases` are matched
 	// case-insensitively (nicknames, initials). Used to tag events on the print.
 	family: [

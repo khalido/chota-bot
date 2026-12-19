@@ -12,7 +12,12 @@ const { readPage } = await import('./exa.ts');
 describe('readPage', () => {
 	it("returns the page's title and text, with a timeout", async () => {
 		getContents.mockResolvedValueOnce({ results: [{ title: 'A', text: ' Hello ' }] });
-		expect(await readPage('https://a.com', 100)).toEqual({ title: 'A', text: 'Hello' });
+		expect(await readPage('https://a.com', 100)).toEqual({
+			title: 'A',
+			text: 'Hello',
+			author: null,
+			publishedDate: null
+		});
 		expect(getContents.mock.calls[0][1]).toMatchObject({
 			text: { maxCharacters: 100 },
 			timeout: expect.any(Number)
@@ -24,7 +29,12 @@ describe('readPage', () => {
 			results: [],
 			statuses: [{ status: 'error', error: { httpStatusCode: 404, tag: 'CRAWL_NOT_FOUND' } }]
 		});
-		expect(await readPage('https://gone.com', 100)).toEqual({ title: null, text: '' });
+		expect(await readPage('https://gone.com', 100)).toEqual({
+			title: null,
+			text: '',
+			author: null,
+			publishedDate: null
+		});
 	});
 
 	it('throws when the site is only down for now, so the caller can retry', async () => {

@@ -11,6 +11,7 @@ Categories: `Added` `Changed` `Fixed` `Security` `Removed` `Deprecated`.
 
 ### Added
 
+- **Content API:** `GET /api/content` and `/api/content/<id>` serve one person's private saves to jaldi and khalido.org, behind a bearer token, in order of last change, so a save tagged later is picked up again. Each saved link now also gets an author, site, date, kind of source, a quote from it, and suggested blog tags, from the same model call that writes its summary (docs/jaldi.md).
 - **Did you know, from curios:** the kids' sheets print one sourced fact a day from `curios/dist/facts.json` (152 facts on 10 topics, AI included), in order, so none repeats until all have printed. bootprint.space and its picture option are gone.
 - **Puzzles fit the receipt, with yesterday's answer:** only puzzles up to 320 characters print, one a day in turn, and under it "Last puzzle:" gives the first sentence of the previous school day's answer. Each day's puzzle is remembered (`data/puzzle-days.json`), so a curios update can't make the answer match a different question.
 - **Clock popovers:** tap the author and title on `/clock` for a card on the book and the author: blurb, years, cover or photo, a "did you know" when curios has one, and a link. Tap anywhere else to go back, as before. The attribution is a little bigger.

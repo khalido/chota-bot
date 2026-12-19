@@ -20,7 +20,7 @@
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, or, sql, type SQL } from 'drizzle-orm';
-import { generateText, Output } from 'ai';
+import { generateText, Output, type ModelMessage } from 'ai';
 import { readPage } from '#lib/server/exa.ts';
 import { getPost, linkedPostId } from '#lib/server/tools/x.ts';
 import { z } from 'zod';
@@ -29,6 +29,7 @@ import { content, decision } from '#lib/server/db/schema.ts';
 import { decideBooleans, questionsHash, type Question } from '#lib/server/decide.ts';
 import spec from '#lib/server/decisions/content-tags.json';
 import { log, logErr } from '#lib/server/log.ts';
+import { getConfig } from '#lib/server/config.ts';
 
 const SCOPE = 'content';
 /** Reads photos and PDFs; the same small model as the group photo gate. */
@@ -80,10 +81,25 @@ export function visibleTo(asker: Pick<Asker, 'sender' | 'isDM'> | undefined): SQ
 /** Where a new item goes: a DM makes it private to the sender. */
 export const scopeFor = (asker: Pick<Asker, 'isDM'>) => (asker.isDM ? 'private' : 'family');
 
-async function fetchPage(url: string): Promise<{ title: string; text: string }> {
+/** What a link was read as: its text, plus any byline and date the source gave. */
+interface Page {
+	title: string;
+	text: string;
+	author?: string | null;
+	publishedAt?: string | null;
+	siteName?: string;
+	sourceKind?: LinkMeta['sourceKind'];
+}
+
+async function fetchPage(url: string): Promise<Page> {
 	const page = await readPage(url, KEEP_CHARS);
 	if (!page.text) throw new Error(`no readable text at ${url} (blocked, or a bot check)`);
-	return { title: page.title ?? url, text: page.text };
+	return {
+		title: page.title ?? url,
+		text: page.text,
+		author: page.author,
+		publishedAt: page.publishedDate
+	};
 }
 
 /**
@@ -91,7 +107,7 @@ async function fetchPage(url: string): Promise<{ title: string; text: string }> 
  * attached X Article's text, then the first page it links to, when Exa can
  * read it. A link that won't read leaves the post on its own.
  */
-async function fetchXPost(url: string): Promise<{ title: string; text: string }> {
+async function fetchXPost(url: string): Promise<Page> {
 	const post = await getPost(url);
 	const parts = [
 		`@${post.author} on X${post.createdAt ? `, ${post.createdAt.slice(0, 10)}` : ''}:\n${post.text}`
@@ -107,7 +123,14 @@ async function fetchXPost(url: string): Promise<{ title: string; text: string }>
 			logErr(SCOPE, `X post ${post.id}: its link ${link} didn't read; keeping the post alone`, err);
 		}
 	}
-	return { title: post.article?.title ?? `@${post.author} on X`, text: parts.join('\n\n') };
+	return {
+		title: post.article?.title ?? `@${post.author} on X`,
+		text: parts.join('\n\n'),
+		author: `@${post.author}`,
+		publishedAt: post.createdAt ?? null,
+		siteName: 'X',
+		sourceKind: 'tweet'
+	};
 }
 
 const Described = z.object({
@@ -120,31 +143,132 @@ const Described = z.object({
 		)
 });
 
+const SOURCE_KINDS = [
+	'article',
+	'tweet',
+	'youtube',
+	'repo',
+	'paper',
+	'podcast',
+	'book',
+	'other'
+] as const;
+
+/** A link's metadata for the content API, asked in the same call as its title. */
+const LinkMeta = z.object({
+	sourceKind: z.enum(SOURCE_KINDS).describe('What kind of thing the link is.'),
+	author: z.string().describe("Who wrote it, as the text names them; empty if it doesn't say."),
+	siteName: z
+		.string()
+		.describe("The publication or site's name (The Atlantic, GitHub); empty if unclear."),
+	publishedAt: z
+		.string()
+		.describe('When it was published, as YYYY-MM-DD, if the text says; otherwise empty.'),
+	quote: z
+		.string()
+		.describe(
+			'One sentence copied word for word from the text that best carries its point; empty if none.'
+		),
+	suggestedTags: z.array(z.string())
+});
+type LinkMeta = z.infer<typeof LinkMeta>;
+
+/** Whitespace and curly quotes don't stop a quote matching its text. */
+const squash = (s: string) =>
+	s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
+
+/** The blog's tags to suggest from, when the content API is set up with some. */
+const blogTags = () => getConfig().contentApi?.tags ?? [];
+
 /** Title, summary and (for images and scans) the visible text, from one model call. */
 async function describe(
 	what: string,
 	note: string | undefined,
 	body: { text: string } | { file: Buffer; mediaType: string }
 ) {
-	const intro = `A ${what} a family member saved${note ? `, with the note "${note}"` : ''}.`;
 	const { output } = await generateText({
 		model: MODEL,
 		output: Output.object({ schema: Described }),
-		messages: [
-			{
-				role: 'user',
-				content:
-					'text' in body
-						? [{ type: 'text', text: `${intro}\n\n${body.text.slice(0, MODEL_CHARS)}` }]
-						: [
-								{ type: 'text', text: intro },
-								{ type: 'file', data: body.file, mediaType: body.mediaType }
-							]
-			}
-		],
+		messages: describeMessages(what, note, body),
 		abortSignal: AbortSignal.timeout(60_000)
 	});
 	return output;
+}
+
+/** `describe` for a link: the same, plus the metadata in `LinkMeta`. */
+async function describeLink(what: string, note: string | undefined, text: string) {
+	const tags = blogTags();
+	const schema = Described.extend(LinkMeta.shape).extend({
+		suggestedTags: z
+			.array(z.string())
+			.describe(
+				tags.length ? `2–4 tags for it, only from this list: ${tags.join(', ')}.` : 'Leave empty.'
+			)
+	});
+	const { output } = await generateText({
+		model: MODEL,
+		output: Output.object({ schema }),
+		messages: describeMessages(what, note, { text }),
+		abortSignal: AbortSignal.timeout(60_000)
+	});
+	return output;
+}
+
+function describeMessages(
+	what: string,
+	note: string | undefined,
+	body: { text: string } | { file: Buffer; mediaType: string }
+) {
+	const intro = `A ${what} a family member saved${note ? `, with the note "${note}"` : ''}.`;
+	return [
+		{
+			role: 'user',
+			content:
+				'text' in body
+					? [{ type: 'text', text: `${intro}\n\n${body.text.slice(0, MODEL_CHARS)}` }]
+					: [
+							{ type: 'text', text: intro },
+							{ type: 'file', data: body.file, mediaType: body.mediaType }
+						]
+		}
+	] satisfies ModelMessage[];
+}
+
+/**
+ * The stored metadata for a link: the source's own byline and date first
+ * (Exa, the X API), then the model's. A quote not found word for word in the
+ * text is dropped, and a suggested tag not in the blog's list too; both logged.
+ */
+export function linkMeta(
+	url: string,
+	page: Page,
+	m: LinkMeta,
+	tagList: string[]
+): Pick<
+	typeof content.$inferInsert,
+	'author' | 'siteName' | 'publishedAt' | 'sourceKind' | 'quote' | 'suggestedTags'
+> {
+	const quote = m.quote.trim();
+	const quoted = quote && squash(page.text).includes(squash(quote)) ? quote : null;
+	if (quote && !quoted) log(SCOPE, `${url}: the model's quote isn't in the text; left out`);
+	const allowed = new Set(tagList.map(normTag));
+	const picked = m.suggestedTags.map(normTag);
+	const off = picked.filter((t) => t && !allowed.has(t));
+	if (off.length) log(SCOPE, `${url}: suggested tags not in the blog's list, left out: ${off}`);
+	let host: string | null = null;
+	try {
+		host = new URL(url).hostname.replace(/^www\./, '');
+	} catch {
+		// Not a URL we can read a host from: no site name fallback.
+	}
+	return {
+		author: page.author || m.author.trim() || null,
+		siteName: page.siteName || m.siteName.trim() || host,
+		publishedAt: (page.publishedAt || m.publishedAt.trim()).slice(0, 10) || null,
+		sourceKind: page.sourceKind ?? m.sourceKind,
+		quote: quoted,
+		suggestedTags: joinTags(picked.filter((t) => allowed.has(t)))
+	};
 }
 
 const TAG_QUESTIONS: Record<string, Question & { type: 'boolean' }> = Object.fromEntries(
@@ -241,10 +365,22 @@ export async function saveContent(input: SaveInput, asker: Asker | undefined): P
 		if (dupe) return input.tags?.length ? retag(dupe, input.tags, []) : dupe;
 		const onX = xId !== undefined;
 		const page = onX ? await fetchXPost(url) : await fetchPage(url);
-		const d = await describe(onX ? 'post on X' : 'web page', base.note ?? undefined, {
-			text: page.text
+		const what = onX ? 'post on X' : 'web page';
+		const note = base.note ?? undefined;
+		// The metadata is extra: if that call fails, save with a plain summary.
+		const d = await describeLink(what, note, page.text).catch((err) => {
+			logErr(SCOPE, `${url}: metadata call failed; saving without it`, err);
+			return null;
 		});
-		item = { kind: 'link', url, title: d.title || page.title, summary: d.summary, text: page.text };
+		const plain = d ?? (await describe(what, note, { text: page.text }));
+		item = {
+			kind: 'link',
+			url,
+			title: plain.title || page.title,
+			summary: plain.summary,
+			text: page.text,
+			...(d ? linkMeta(url, page, d, blogTags()) : {})
+		};
 	} else if (input.attachment) {
 		const a = asker.attachment;
 		if (!a) throw new Error('There is no photo, voice note or document with this message.');
@@ -305,7 +441,11 @@ export async function saveContent(input: SaveInput, asker: Asker | undefined): P
 async function retag(row: ContentRow, add: string[], remove: string[]): Promise<ContentRow> {
 	const drop = new Set(remove.map(normTag));
 	const tags = joinTags([...row.tags.split(','), ...add].filter((t) => !drop.has(normTag(t))));
-	const [next] = await db.update(content).set({ tags }).where(eq(content.id, row.id)).returning();
+	const [next] = await db
+		.update(content)
+		.set({ tags, updatedAt: new Date() })
+		.where(eq(content.id, row.id))
+		.returning();
 	log(SCOPE, `retagged #${row.id} tags=${tags || '-'}`);
 	return next;
 }
